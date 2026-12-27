@@ -2,7 +2,9 @@
 
 **An AI assistant for Windows that runs on your own PC, does real work on it, and tests that work before it says "done".**
 
-No cloud, no subscription. It was built on, and for, an ordinary gaming PC (GTX 1060 with 6 GB, 46 GB RAM), not a server.
+No cloud, no subscription, and no special hardware: it suggests a model that fits your PC's memory.
+
+> **Base requirements:** Windows 10 or 11 (64-bit), 16 GB of memory and 10 GB of free disk space. A graphics card is optional. [Full list](#what-you-need)
 
 **[Download the latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest)** (Windows and Android) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
 
@@ -55,16 +57,30 @@ No cloud, no subscription. It was built on, and for, an ordinary gaming PC (GTX 
 
 ## What you need
 
-| | Small models | The default model |
-|---|---|---|
-| **System** | Windows 10 or 11, 64-bit | the same |
-| **Memory** | 16 GB | about 32 GB or more |
-| **Free disk space** | about 5 to 10 GB | about 40 GB, preferably on an SSD |
-| **Graphics card** | Not required; NVIDIA helps | NVIDIA with 6 GB or more helps |
+| | Minimum | Better | Full experience |
+|---|---|---|---|
+| **Memory (RAM)** | 16 GB | 24 GB | 32 GB or more |
+| **Free disk space** | 10 GB | 20 GB | 50 GB, on an SSD |
+| **Model that suits it** | Qwen3.5 4B (2.7 GB) | gpt-oss 20B (12 GB) | Qwen4 35B-A3B (36 GB), the default |
+| **Good for** | Questions, writing, small edits | Longer answers, simple code | Fixing and building things, long jobs |
 
-The extra tools need up to about 4 GB more in downloads if you take all of them. Linux works through [`app/install.sh`](app/install.sh), with less testing.
+**For every size**
 
-**How fast is it?** On the PC above, the default model writes about 14 tokens (roughly 10 words) a second. It isn't as fast or as clever as the big cloud models: small jobs take minutes, big ones much longer.
+- **System:** Windows 10 or 11, 64-bit, with an Intel or AMD processor. Linux works through [`app/install.sh`](app/install.sh), with less testing.
+- **Graphics card:** not required. An NVIDIA card (CUDA 12) makes answers faster, and 6 GB on it already helps. With AMD or Intel graphics, the model runs on the processor.
+- **Internet:** for downloading the engine, a model and any tools you choose. After that, chatting works offline.
+- **Phone app (optional):** Android 8 or newer, on the same network as your PC.
+
+**Only for the extra tools** (running code safely, the live browser, CAD, Ghidra)
+
+- [Docker Desktop](docs/DEPENDENCIES.md#docker-desktop), with virtualization switched on in the PC's BIOS. Setup can install Docker for you.
+- About 4 GB more disk space if you take all of them, and a few GB of free memory while they run. If there isn't enough, the app unloads the model for a moment and loads it again afterwards.
+
+You don't have to work this out yourself: **Library > Pick a model for me** looks at your PC and suggests one that fits.
+
+**How fast is it?** That depends on your PC and the model. As one measured example, an older 6 GB graphics card (GTX 1060) with 46 GB of memory writes about 11 to 14 tokens (8 to 10 words) a second with the default model. Smaller models and newer cards are faster. It isn't as fast or as clever as the big cloud models: small jobs take minutes, big ones much longer.
+
+These sizes are worked out from what each model needs plus about 5 GB for Windows and the chat. The app has been tested on few PCs so far, so [reports from other hardware](https://github.com/YSSVirus/YSSVirus-Assistant/issues) are very welcome.
 
 ## Install
 
