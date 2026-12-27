@@ -13,6 +13,12 @@ const waitFor = async (cond, ms = 4000) => {
 export async function runCases(C, app) {
   const fails = [];
   const ok = (label, cond, got) => { if (!cond) fails.push(`${label}${got === undefined ? "" : `: got ${JSON.stringify(got)?.slice(0, 300)}`}`); };
+  // v84: a whole new version of a file is not its next part (the same cases as SecondVersion in test_boxtools.py)
+  const start = "<?xml version='1.0'?>\n<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'>\n<title>House</title>\n";
+  const old = start + "<circle/>".repeat(30);
+  ok("new version", C.newVersion(old, start + "<rect/>".repeat(30)) === true);
+  for (const part of ["<path/>".repeat(40), start, "short", undefined]) ok("next part", C.newVersion(old, part) === false, part);
+  ok("nothing written before", C.newVersion(null, old) === false);
   const saved = { runsFor: app.api.runsFor, runGet: app.api.runGet, getChat: app.api.getChat, runs: app.status?.runs };
   try {
     for (const mode of ["collapse", "show", "hide"]) {

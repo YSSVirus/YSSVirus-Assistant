@@ -44,7 +44,8 @@ WORK = "/work"
 NOTE_APPROVE = " The person must approve."
 NETWORK = "yss-lab"             # its own network, without a way out
 MEMORY = "1g"                   # when the test doesn't say: a box is for small programs
-START_TRIES, START_WAIT = 3, 2   # a box that can't reach its files is made again, after 2, then 4 seconds
+SAME_START = 80                # a second write_file that starts with the same characters is a new version, not a part
+DEEPEST = 16                   # folders deep: below that, Docker on Windows gives a box's user "Input/output error"
 LIFE = 24 * 3600                # seconds until a box ends by itself, should the app be gone
 PRINT_MAX = 16 * 1024 * 1024    # what one command may print
 KEEP_HEAD, KEEP_TAIL = 200_000, 200_000
@@ -148,6 +149,10 @@ class Box:
         self.work.mkdir(parents=True, exist_ok=True)
         self.network = bool(network)
         import labpack
+        deep = len(self.work.resolve().parts) - 1
+        if sandbox.IS_WIN and deep > DEEPEST:
+            raise BoxError(f"the folder for this test is {deep} folders deep, and Docker on Windows reaches at most {DEEPEST}. "
+                           f"Move the app's data folder closer to the drive's root (data_dir in config.toml). It is: {self.work}")
         self.image, self.missing = labpack.image(image or sandbox.SETTINGS["image"])
         self.sites = list(sites or ()) if network else []
         self.stop, self.told = stop, told
@@ -240,26 +245,20 @@ class Box:
             if self.network:
                 self._pull(sandbox.SETTINGS["image"])   # what the filter runs in
                 self._filter()
-            for again in range(START_TRIES):
-                r = sandbox._exec(self.argv(), timeout=120)
-                if r is None or r.returncode:
-                    raise BoxError("the box didn't start: " + sandbox._decode((r.stderr if r else b"") or b"")[-400:])
-                if self.closed or (stop is not None and stop.is_set()):   # stopped meanwhile
-                    raise BoxError("stopped")
-                if self.sees_files():
-                    break
-                # Docker had only just woken up: the box runs, but its folder isn't connected and never will be
-                sandbox._exec(sandbox.DOCKER + ["rm", "-f", self.name], timeout=60)
-                time.sleep(START_WAIT * (again + 1))
-            else:
-                raise BoxError("the box can't reach its files: Docker didn't connect the folder. Restart Docker Desktop, then try again")
+            r = sandbox._exec(self.argv(), timeout=120)
+            if r is None or r.returncode:
+                raise BoxError("the box didn't start: " + sandbox._decode((r.stderr if r else b"") or b"")[-400:])
+            if self.closed:   # stopped meanwhile
+                raise BoxError("stopped")
+            if not self.sees_files():   # found now, not by a model that waits for its files to come back
+                raise BoxError(f"the box can't reach its files in {self.work}. Restart Docker Desktop, then try again")
         except BoxError:
             self.renew()
             raise
         return note
 
     def sees_files(self) -> bool:
-        """Can the box reach /work? A box started while Docker is still waking up can have a dead folder for good."""
+        """Can the box's own user reach /work? (root often still can when it can't.)"""
         r = sandbox._exec(sandbox.DOCKER + ["exec", self.name, "ls", WORK], timeout=30)
         return r is not None and not r.returncode
 
@@ -354,10 +353,6 @@ class Box:
                     "still there. Print less, and delete what you don't need.]", 137)
         if code == 124:
             text += f"\n[stopped after {timeout} s]"
-        if "Input/output error" in text and not self.closed and not self.sees_files():
-            self.renew()   # the next command gets a new box
-            text += ("\n[The box had lost its connection to /work, so it was replaced. Your files in /work are safe; what was "
-                     "running and /tmp are gone. Don't wait for it: just run the command again.]")
         return text, code
 
     def _free(self) -> int:
@@ -394,6 +389,15 @@ class _Inside:
         if real != self.box.root and self.box.root not in real.parents:
             raise tools.ToolError("that points outside /work")
         return real
+
+
+def new_version(old: str, new) -> bool:
+    """Is `new` the whole file again, better, and not its next part? A next part never starts the way the file does.
+    The same rule as newVersion in web/js/chat.js."""
+    if not isinstance(new, str):
+        return False
+    old, new = old.lstrip(), new.lstrip()
+    return len(old) >= SAME_START and new[:SAME_START] == old[:SAME_START] and len(new) * 2 >= len(old)
 
 
 class BoxTools:
@@ -530,7 +534,8 @@ class BoxTools:
             return self.t_append_file(a)
         f = self.path(a.get("path"))
         key = str(f)
-        if key in self.written and not a.get("replace"):
+        if key in self.written and not a.get("replace") and not (f.is_file() and new_version(
+                f.read_text(encoding="utf-8", errors="replace"), a.get("content"))):
             raise tools.ToolError(f"you already wrote {self.show(f)} in this answer: to add the next part use "
                                   "append_file (write_file would replace everything); pass replace=true only to start over")
         text = self._content(a)

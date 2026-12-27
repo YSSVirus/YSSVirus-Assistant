@@ -2631,6 +2631,28 @@ export function writtenThisAnswer(m, c, path) {
   return false;
 }
 
+/** Is `now` the whole file again, better, and not its next part? A next part never starts the way the file does.
+ * The same rule as new_version in boxtools.py. */
+export const SAME_START = 80;
+export function newVersion(was, now) {
+  if (typeof was !== "string" || typeof now !== "string") return false;
+  const a = was.trimStart(), b = now.trimStart();
+  return a.length >= SAME_START && b.slice(0, SAME_START) === a.slice(0, SAME_START) && b.length * 2 >= a.length;
+}
+
+/** What write_file last put in this file in this answer (null: nothing). */
+function lastWritten(m, c, path) {
+  let t = null;
+  for (const r of m?.rounds || []) {
+    for (const o of r.calls || []) {
+      if (o === c || o.status !== "ok" || o.name !== "write_file") continue;
+      const a = parseArgs(o);
+      if (a && samePath(a.path, path)) t = a.content;
+    }
+  }
+  return t;
+}
+
 /** The working_notes tool, run by the app itself (the notes live in the chat, nothing touches the PC): [status, output]. */
 export function saveNotes(chat, args, m = null) {
   const r = applyNotes(chat.notes?.text || "", args, notesMax(chat), chat.notes?.old);
@@ -2741,7 +2763,7 @@ async function runCall(job, c, card, early = null) {
       + "what is going wrong and ask how to go on.");
   }
   const again = c.name === "write_file" && args.append !== true && args.replace !== true
-    && writtenThisAnswer(m, c, args.path);
+    && writtenThisAnswer(m, c, args.path) && !newVersion(lastWritten(m, c, args.path), args.content);
   if (again) {
     return settle("error", `Not run, nothing changed: you already wrote ${args.path} earlier in this answer, and write_file `
       + "replaces the whole file, so it would wipe what you wrote. If this is the next part, call append_file with the "

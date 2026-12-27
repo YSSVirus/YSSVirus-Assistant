@@ -514,7 +514,7 @@ def _unregister(run_id: str) -> bool:
     return False
 
 
-def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, network: bool, again: bool = False):
+def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, network: bool):
     pulled = ""
     have = _exec(DOCKER + ["image", "inspect", SETTINGS["image"]], timeout=30)
     if have is None or have.returncode:
@@ -538,11 +538,6 @@ def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, netw
     finally:
         if _unregister(run_id):
             note = "\n[stopped by the person]"
-    said = _decode(out or b"").strip()
-    if (p.returncode and not note and not again and "\n" not in said and f"/work/{script}" in said
-            and said.endswith("Input/output error")):   # Docker had only just woken up, the folder wasn't connected: nothing ran yet
-        time.sleep(3)
-        return _run_docker(work, interp, script, timeout, run_id, network, again=True)
     if p.returncode == 137 and not note:   # ended from outside, and not by us: the memory limit
         note = (f"\n[ended: it most likely needed more memory than the sandbox has ({SETTINGS['memory']}). Do it in smaller parts: read files "
                 "line by line, work in blocks, keep less at a time, use one process]")
