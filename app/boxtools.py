@@ -44,6 +44,7 @@ WORK = "/work"
 NOTE_APPROVE = " The person must approve."
 NETWORK = "yss-lab"             # its own network, without a way out
 MEMORY = "1g"                   # when the test doesn't say: a box is for small programs
+START_TRIES, START_WAIT = 3, 2   # a box that can't reach its files is made again, after 2, then 4 seconds
 LIFE = 24 * 3600                # seconds until a box ends by itself, should the app be gone
 PRINT_MAX = 16 * 1024 * 1024    # what one command may print
 KEEP_HEAD, KEEP_TAIL = 200_000, 200_000
@@ -239,15 +240,28 @@ class Box:
             if self.network:
                 self._pull(sandbox.SETTINGS["image"])   # what the filter runs in
                 self._filter()
-            r = sandbox._exec(self.argv(), timeout=120)
-            if r is None or r.returncode:
-                raise BoxError("the box didn't start: " + sandbox._decode((r.stderr if r else b"") or b"")[-400:])
-            if self.closed:   # stopped meanwhile
-                raise BoxError("stopped")
+            for again in range(START_TRIES):
+                r = sandbox._exec(self.argv(), timeout=120)
+                if r is None or r.returncode:
+                    raise BoxError("the box didn't start: " + sandbox._decode((r.stderr if r else b"") or b"")[-400:])
+                if self.closed or (stop is not None and stop.is_set()):   # stopped meanwhile
+                    raise BoxError("stopped")
+                if self.sees_files():
+                    break
+                # Docker had only just woken up: the box runs, but its folder isn't connected and never will be
+                sandbox._exec(sandbox.DOCKER + ["rm", "-f", self.name], timeout=60)
+                time.sleep(START_WAIT * (again + 1))
+            else:
+                raise BoxError("the box can't reach its files: Docker didn't connect the folder. Restart Docker Desktop, then try again")
         except BoxError:
             self.renew()
             raise
         return note
+
+    def sees_files(self) -> bool:
+        """Can the box reach /work? A box started while Docker is still waking up can have a dead folder for good."""
+        r = sandbox._exec(sandbox.DOCKER + ["exec", self.name, "ls", WORK], timeout=30)
+        return r is not None and not r.returncode
 
     def renew(self) -> None:
         """Take the container away with everything that runs in it. The next command gets a new one; /work stays."""
@@ -340,6 +354,10 @@ class Box:
                     "still there. Print less, and delete what you don't need.]", 137)
         if code == 124:
             text += f"\n[stopped after {timeout} s]"
+        if "Input/output error" in text and not self.closed and not self.sees_files():
+            self.renew()   # the next command gets a new box
+            text += ("\n[The box had lost its connection to /work, so it was replaced. Your files in /work are safe; what was "
+                     "running and /tmp are gone. Don't wait for it: just run the command again.]")
         return text, code
 
     def _free(self) -> int:

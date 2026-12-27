@@ -1,6 +1,8 @@
 """The Lab's isolated box against real Docker. Skips without Docker or without the box image (never downloads it)."""
 import shutil
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -26,6 +28,76 @@ def ready() -> str:
 
 
 WHY = ready()
+
+
+class LostFolder(unittest.TestCase):
+    """v84: a box started while Docker is still waking up can have a dead /work. It's replaced, never waited for."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.work = Path(d.name) / "w"
+        self.work.mkdir()
+        self.box = boxtools.Box(self.work)
+        self.calls, self.dead = [], 0
+        for p in (mock.patch.object(boxtools, "START_WAIT", 0), mock.patch.object(sandbox, "make_room"),
+                  mock.patch.object(sandbox, "status", return_value={"linux": {"ok": True}}),
+                  mock.patch.object(sandbox, "DOCKER", ["docker"]), mock.patch.object(sandbox, "_exec", self.docker)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def docker(self, argv, timeout=30):
+        what = argv[1]
+        self.calls.append(what)
+        bad = what == "exec" and self.dead > 0
+        self.dead -= bad
+        return subprocess.CompletedProcess(argv, 2 if bad else 0, b"", b"ls: cannot access '/work': Input/output error" if bad else b"")
+
+    def test_a_good_box_is_made_once(self):
+        self.box.start()
+        self.assertEqual((self.calls.count("run"), self.calls.count("rm"), self.box.started), (1, 0, True))
+
+    def test_a_dead_one_is_made_again(self):
+        self.dead = 2
+        self.box.start()
+        self.assertEqual((self.calls.count("run"), self.calls.count("rm"), self.box.started), (3, 2, True))
+
+    def test_it_gives_up_with_a_reason(self):
+        self.dead = 99
+        with self.assertRaisesRegex(boxtools.BoxDown, "can't reach its files"):
+            self.box.start()
+        self.assertEqual((self.calls.count("run"), self.box.started), (boxtools.START_TRIES, False))
+
+    def say(self, text, code):
+        real = subprocess.Popen
+        return mock.patch.object(boxtools.subprocess, "Popen", lambda argv, **kw: real(
+            [sys.executable, "-c", f"import sys; sys.stdin.read(); print({text!r}); sys.exit({code})"], **kw))
+
+    def test_one_that_dies_later_is_replaced_and_the_ai_is_told(self):
+        self.box.start()
+        self.dead = 1
+        with self.say("ls: cannot access '/work': Input/output error", 2):
+            out, _ = self.box.exec("ls")
+        self.assertIn("run the command again", out)
+        self.assertFalse(self.box.started, "the next command gets a new one")
+
+    def test_the_words_alone_replace_nothing(self):
+        self.box.start()
+        with self.say("a log line about an Input/output error", 0):
+            out, code = self.box.exec("cat log")
+        self.assertEqual((out, code, self.box.started), ("a log line about an Input/output error", 0, True))
+
+    def test_a_single_run_is_tried_once_more(self):
+        for said, times in (("python3: can't open file '/work/_script.py': [Errno 5] Input/output error", 2),
+                            ("started\nOSError: Input/output error: /work/_script.py", 1)):
+            ran, real = [], subprocess.Popen
+
+            def popen(argv, **kw):
+                ran.append(argv)
+                return real([sys.executable, "-c", f"import sys; print({said!r}); sys.exit(2)"], **kw)
+            with mock.patch.object(sandbox.subprocess, "Popen", popen), mock.patch.object(sandbox.time, "sleep"):
+                sandbox._run_docker(self.work, ["python3"], "_script.py", 30, "", False)
+            self.assertEqual(len(ran), times, said)
 
 
 @unittest.skipIf(WHY, WHY)
