@@ -1,0 +1,17 @@
+# One engine for every front-end. Started and stopped by aictl.py (`ai start …`, `ai stop`),
+# which fills in ENGINE_ARGS from config.toml. Running it by hand isn't needed.
+services:
+  engine:
+    build:
+      context: docker
+      args:
+        BACKEND: ${BACKEND:-cuda}
+        LLAMA_CPP_REF: ${LLAMA_CPP_REF:-v1.1.1}
+    image: local-ai-engine:${BACKEND:-cuda}
+    command: ${ENGINE_ARGS:?start the engine with `ai start`, not docker compose directly}
+    ports:
+      - "127.0.0.1:${ENGINE_PORT:-8081}:8080"   # only the gateway on this computer talks to it
+    volumes:
+      - "${MODELS_DIR:-./models}:/models:ro"
+      - "${ADAPTERS_DIR:-./adapters}:/adapters:ro"
+    restart: "no"

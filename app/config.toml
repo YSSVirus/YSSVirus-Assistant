@@ -1,0 +1,193 @@
+# YSSVirus Assistant configuration: the one file you edit to change the model and its behaviour.
+# After editing, run `ai start ...` again: the engine reloads only if its model or LoRA settings changed.
+
+[server]
+# The gateway: the web app, the API and the chat history all come from here.
+name = "YSSVirus Assistant"
+host = "127.0.0.1"        # this computer only. "0.0.0.0" = reachable from your phone/other PCs on the LAN
+                          # (then a password is required: AI_TOKEN in .env). `ai share on|off` or the app's
+                          # Settings → Server switches this for you. Never expose it to the internet.
+port = 8080
+history = true            # keep chats on this server so every device sees them (in data_dir)
+data_dir = "data"         # chat history folder (git-ignored)
+auth = "accounts"         # "accounts" = username + password (+ optional two-step code); "token" = old single AI_TOKEN; "off" = this PC only
+trust_this_pc = true      # the PC itself is signed in as its owner (only requests to its own localhost address)
+require_token = "auto"    # only for auth = "token": "auto" = password needed when reachable from other devices; true; false
+max_upload_mb = 25        # biggest request (attachments included)
+chat_log = true           # also keep a compact, append-only log of every saved message and its thinking (data/logs)
+tools = true              # let the assistant act on this PC (files, PowerShell); changes always ask first. `ai tools off`
+tools_per_minute = 30     # at most this many tool actions per person per minute (stops a looping model)
+tools_elevated = false    # true = allow commands and closing programs even when the assistant runs as administrator
+web = true                # let the assistant search the web and read public pages. `ai web off`
+search = "auto"           # auto (Brave if BRAVE_API_KEY is in .env, else SearXNG if set, else basic), brave, searxng or basic
+searxng_url = ""          # your own SearXNG server, e.g. "http://192.168.1.20:8888" (JSON output on)
+sandbox_image = "python:3.12-slim"  # the Docker image Linux sandbox runs use
+sandbox_memory = "2g"     # memory cap for a Linux sandbox run
+sandbox_cpus = 2          # CPU cap for a Linux sandbox run
+browser = "auto"          # pages needing JavaScript open in the isolated browser in Docker: auto, always or off
+browser_memory = "1536m"  # memory cap for the browser's container
+live_browser = true       # a browser the assistant can click in, and a sandbox for the app it is trying out (Docker). These
+live_browser_idle_minutes = 10  # four are only the starting values: Settings → Tools → Live browser changes them
+live_app_memory = "512m"  # memory cap for the app's sandbox
+live_min_free_gb = 1.5    # it doesn't start with less free memory than this (GB); 0 = don't check
+live_block_addresses = "" # more addresses it must never reach, with commas, e.g. your own public address if the router doesn't tell it (UPnP off)
+docker_memory_cap = "4GB" # `ai docker setup` caps Docker's VM in %UserProfile%\.wslconfig ("" = leave it alone)
+cors_origins = []         # only for a future app that loads the UI from elsewhere; empty = same site only
+
+[gmail]
+# Gmail: each person connects their own account in Settings → Gmail and picks Off / Read / + Drafts / + Send.
+# The Google client (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) lives in .env. README → Gmail.
+on = true                 # false = no Gmail on this PC
+
+[memory]
+# Long-term memory: a search index of past chats, text files in shared folders and the activity log, so the
+# model can recall older things without a bigger context. Manage it in Settings → Memory or with `ai memory`.
+on = true                 # false = no indexing, no recall, no memory tools on this PC
+recall_snippets = 2       # automatic recall: at most this many snippets added to a message (0 = tool only)...
+recall_chars = 160        # ...of at most this many characters each
+max_file_mb = 2           # shared files bigger than this aren't indexed
+sources = ["chat", "file", "activity"]
+
+[schedule]
+# Tools on a timer: the assistant can ask to run one of its tools on its own ("every morning at 8, read this page").
+# Each one is allowed on this PC itself on a high-risk card, frozen and signed, checked again on every run, and
+# can be paused or removed in Settings → Schedules (from the phone too). Commands, deleting, closing programs,
+# the clipboard and high-risk actions are never scheduled.
+on = true                 # false = no schedules run and the assistant can't make any (the kill switch)
+min_minutes = 5           # at least this many minutes between runs
+max_jobs = 20             # schedules per person
+expire_days = 30          # a schedule stops after this many days unless it says otherwise...
+max_expire_days = 365     # ...and never lasts longer than this
+keep_results = 20         # results kept per schedule (data/schedule-results)
+max_fails = 3             # failed runs in a row before it pauses itself
+allow_commands = false    # true = hand-made command tools may run on a timer (run_powershell never does)
+
+[client]
+# Which computer runs the AI. "local" = this one. Or another PC on your network, e.g. "http://192.168.1.20:8080":
+# the app still opens from this PC and passes everything on to that one.
+# Easiest from the app: Settings → Server → AI runs on (it remembers each PC's password in data/servers.json).
+server = "local"
+
+[engine]
+runtime = "docker"        # "docker" (WSL2 + Docker Desktop) or "native" (llama-server.exe from a llama.cpp release)
+backend = "cuda"          # "cuda" (GTX 1060 → CUDA 12.x build) or "cpu". Docker only; native uses whatever binary you point to.
+engine_port = 8081        # internal: llama-server listens on 127.0.0.1 only; everything goes through the gateway
+vision_on_gpu = false     # run the image encoder on the CPU to leave the 6 GB GPU for the model
+models_dir = "models"     # GGUF weights go here (git-ignored)
+adapters_dir = "adapters" # your LoRA fine-tunes (.gguf) go here (git-ignored)
+default_profile = "chat"
+threads = 0               # CPU threads for generation; 0 = let llama.cpp decide (usually your physical cores)
+idle_unload_minutes = 30  # free the model's RAM/VRAM after this many minutes without use (0 = never);
+                          # it loads again (about 30 s) on the next message. Also in the app: Settings → Server
+# native runtime only: path to llama-server(.exe). Leave empty to use one on PATH.
+server_binary = ""
+
+# ---------------------------------------------------------------------------
+# Base models. `ai pull <name>` downloads the GGUF file that matches `quant`
+# from the Hugging Face repo and checks its SHA-256. Only needed once: after
+# that everything runs offline.
+#
+#   context     how many tokens of conversation it remembers (more = more RAM)
+#   gpu_layers  layers sent to the GPU (99 = all that exist)
+#   cpu_moe     MoE models only: keep the big "expert" weights in system RAM
+#               and put the rest (attention, KV cache) on the GPU. This is
+#               what makes a 35B model usable with a 6 GB card.
+#   mmproj      optional vision add-on (file name pattern) so the model can
+#               read images you attach; `ai pull` fetches it too.
+# ---------------------------------------------------------------------------
+
+[models.qwen36-35b]
+repo = "unsloth/Qwen3.6-35B-A3B-GGUF"
+quant = "UD-Q4_K_M"       # ~21-22 GB. Step down to "UD-Q3_K_XL" if RAM is tight, up to "Q5_K_M" if you have room.
+context = 16384
+gpu_layers = 99
+cpu_moe = true
+mmproj = "F16"            # vision add-on: lets it read images you attach
+note = "Default. 35B mixture-of-experts, ~3B active per token: strong and still quick on CPU."
+
+[models.qwen4-35b]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+quant = "UD-Q4_K_XL"      # ~36 GB on disk: ~24 GB of experts/weights + ~11.5 GB "engram" lookup table read from SSD on demand
+context = 65536           # 64k tokens: the most that fits on a 6 GB GPU. 128k+ spills into shared memory (10x slower reading)
+gpu_layers = 99
+cpu_moe = true
+mmproj = "F16"
+# Needs llama.cpp b13132+ (Qwen4 landed in ggml-org/llama.cpp#33626). Engram stays on disk; built-in MTP head
+# drafts tokens (identical output). Flags from Unsloth's Qwen4 guide.
+extra_args = ["--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU", "--spec-type", "draft-mtp", "--spec-draft-n-max", "2"]
+note = "Qwen4 (Dec 2026), successor to Qwen3.6-35B-A3B. Same 3B-active MoE, plus an n-gram 'engram' table on SSD."
+
+[models.qwen4-35b-q6]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+quant = "UD-Q6_K"         # ~51 GB on disk: ~29 GB of weights in RAM + ~22 GB Q8 engram read from SSD on demand
+context = 16384
+gpu_layers = 99
+cpu_moe = true
+mmproj = "F16"
+extra_args = ["--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU", "--spec-type", "draft-mtp", "--spec-draft-n-max", "2"]
+note = "Qwen4 at 6-bit: closer to full quality, slower and needs more RAM than the 4-bit."
+
+[models.gpt-oss-20b]
+repo = "ggml-org/gpt-oss-20b-GGUF"
+quant = "mxfp4"           # ~12 GB
+context = 16384
+gpu_layers = 99
+cpu_moe = true
+note = "Faster alternative (smaller MoE). Good at tool calls and structured output."
+
+[models.qwen35-4b]
+repo = "bartowski/Qwen_Qwen3.5-4B-GGUF"
+quant = "Q4_K_M"          # ~2.7 GB, fits fully on the GTX 1060
+context = 8192
+gpu_layers = 99
+cpu_moe = false
+note = "Small and fast. The base for your own fine-tunes (LoRA) later."
+
+# ---------------------------------------------------------------------------
+# Profiles: a model + personality + settings. Switch with `ai start cli --profile code`
+# or `/profile code` inside the CLI.
+#
+#   loras   your fine-tunes on top of the base, each with a strength 0.0-1.0:
+#           loras = [{ file = "my-style.gguf", scale = 0.6 }]
+#           (files live in adapters_dir and must be made for that base model)
+# ---------------------------------------------------------------------------
+
+[profiles.chat]
+description = "Everyday questions, writing and explanations."
+model = "qwen4-35b"
+temperature = 0.7
+top_p = 0.8
+system = "@general"
+loras = []
+
+[profiles.code]
+description = "Writing, reviewing and debugging code."
+model = "qwen4-35b"
+temperature = 0.2
+top_p = 0.9
+system = "@code"
+loras = []
+
+[profiles.security]
+description = "Authorised bug bounty and pentest help: scoping, testing, reports."
+model = "qwen4-35b"
+temperature = 0.3
+top_p = 0.9
+system = "@security"
+loras = []
+
+[profiles.max]
+description = "Highest quality: Qwen4 at 6-bit. Same speed here, but uses ~23 GB more RAM."
+model = "qwen4-35b-q6"
+temperature = 0.7
+top_p = 0.8
+system = "@general"
+loras = []
+
+[profiles.fast]
+description = "Small model: quick answers, lower quality."
+model = "qwen35-4b"
+temperature = 0.7
+top_p = 0.8
+system = "@fast"
+loras = []

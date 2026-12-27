@@ -1,0 +1,10 @@
+# Added on top of docker-compose.yml when config.toml has backend = "cuda".
+services:
+  engine:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

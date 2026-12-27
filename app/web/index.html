@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>YSSVirus Assistant</title>
+<meta name="description" content="Your private AI assistant, running on your own hardware.">
+<meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 32 32">
+      <path d="M16 3.2 27.1 9.6v12.8L16 28.8 4.9 22.4V9.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M11 10.6 16 16.2l5-5.6M16 16.2v6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="3.2" r="1.9" fill="currentColor"/><circle cx="27.1" cy="9.6" r="1.9" fill="currentColor"/>
+      <circle cx="27.1" cy="22.4" r="1.9" fill="currentColor"/><circle cx="16" cy="28.8" r="1.9" fill="currentColor"/>
+      <circle cx="4.9" cy="22.4" r="1.9" fill="currentColor"/><circle cx="4.9" cy="9.6" r="1.9" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></g></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+    <symbol id="i-edit-new" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V13"/><path d="m17.6 3.9 2.5 2.5L12 14.5l-3.3.8.8-3.3Z"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></g></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 5 3.5 3.5L9 18.5l-4.5 1 1-4.5Z"/><path d="m13.5 7 3.5 3.5"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6.5 7l1 12a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-12"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17Z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19M9 8.5h6"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9Z"/><path d="M12 14v6"/></g></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></g></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m19 11.5-7.1 7.1a4.6 4.6 0 0 1-6.5-6.5l7.4-7.4a3.1 3.1 0 0 1 4.4 4.4l-7.3 7.3a1.5 1.5 0 0 1-2.2-2.2l6.6-6.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 15.5-4.5-4.5-8.5 8.5" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Z"/><path d="M13.5 3.5V9H19"/></g></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Z"/><path d="M13.5 3.5V9H19M8.5 13h7M8.5 16.5h5" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6.5-5.5 5.5 5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6.5 5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3.2l7.6 4.3v9L12 20.8l-7.6-4.3v-9zM4.6 7.6L12 11.8l7.4-4.2M12 11.8v8.8"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M10 10h4v4h-4zM9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></g></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10.5 21 19 10h-6Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></g></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/></g></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></g></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a4 4 0 0 0 5.2 5.2l-8.4 8.4a2.1 2.1 0 0 1-3-3l8.4-8.4a4 4 0 0 1-2.2-2.2Zm0 0 2.6-2.6a4 4 0 0 1 3 3l-2.6 2.6"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4Z"/><path d="M12 10v4M12 17v.01"/></g></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="4" y="4.5" width="16" height="6.5" rx="1.8"/><rect x="4" y="13" width="16" height="6.5" rx="1.8"/><path d="M8 7.75h.01M8 16.25h.01"/></g></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 3.5v8"/><path d="M7.2 6.6a7 7 0 1 0 9.6 0"/></g></symbol>
+    <symbol id="i-chain" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="5" cy="18" r="2.5"/><path d="M7.4 7l9.2 4M16.6 13l-9.2 4"/></g></symbol><symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></g></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="11" rx="1.8"/><path d="M8.5 20h7M12 16v4"/></g></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5a3 3 0 0 0-3 3v.3A3 3 0 0 0 4.5 13a3 3 0 0 0 1.8 5.3A3 3 0 0 0 12 19V6.5a2 2 0 0 0-3-2Z"/><path d="M15 4.5a3 3 0 0 1 3 3v.3a3 3 0 0 1 1.5 5.2 3 3 0 0 1-1.8 5.3A3 3 0 0 1 12 19"/></g></symbol>
+    <symbol id="i-wrap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h13a3 3 0 0 1 0 6h-4M15 16l-2 2 2 2M4 17.5h5"/></g></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5M10 3.5v6L4.8 18.2a1.5 1.5 0 0 0 1.3 2.3h11.8a1.5 1.5 0 0 0 1.3-2.3L14 9.5v-6"/><path d="M7.5 14.5h9"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.01"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app" data-view="boot">
+  <aside class="sidebar" id="sidebar" aria-label="Chats">
+    <div class="sb-head">
+      <a class="brand" href="./" aria-label="YSSVirus Assistant home">
+        <svg class="brand-mark" aria-hidden="true"><use href="#logo"/></svg>
+        <span class="brand-name">YSSVirus <b>Assistant</b></span>
+      </a>
+      <button class="icon-btn" id="sb-close" type="button" title="Hide sidebar (Ctrl+Shift+S)" aria-label="Hide sidebar"><svg><use href="#i-panel"/></svg></button>
+    </div>
+    <button class="new-chat" id="new-chat" type="button"><svg><use href="#i-edit-new"/></svg><span>New chat</span><kbd>Ctrl ⇧ O</kbd></button>
+    <label class="search" for="search">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="Search chats" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+    </label>
+    <nav class="chat-list" id="chat-list" aria-label="Chat history"></nav>
+    <div class="sb-foot">
+      <button class="store-badge" id="store-badge" type="button" title="Where your chats are saved"><svg><use href="#i-server"/></svg><span>Loading…</span></button>
+      <button class="icon-btn" id="models-btn" type="button" title="Library: AI models and extra tools" aria-label="Library" hidden><svg><use href="#i-chip"/></svg></button>
+      <button class="icon-btn" id="lab-btn" type="button" title="Model Lab: presets, tests, runs, datasets" aria-label="Model Lab" hidden><svg><use href="#i-flask"/></svg></button>
+      <button class="icon-btn" id="theme-btn" type="button" title="Theme" aria-label="Switch theme"><svg><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="logout-btn" type="button" title="Log out" aria-label="Log out" hidden><svg><use href="#i-logout"/></svg></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="icon-btn" id="sb-open" type="button" title="Show chats" aria-label="Show chats"><svg><use href="#i-menu"/></svg></button>
+      <button class="chat-title" id="chat-title" type="button" title="Rename chat">New chat</button>
+      <div class="top-right">
+        <button class="pill" id="profile-pill" type="button" aria-haspopup="menu" aria-expanded="false">
+          <span class="dot" id="status-dot" data-state="boot" aria-hidden="true"></span>
+          <span class="pill-text"><b id="pill-profile">…</b><span id="pill-model">connecting</span></span>
+          <svg class="chev"><use href="#i-down"/></svg>
+        </button>
+        <button class="icon-btn" id="stats-btn" type="button" title="Live stats" aria-label="Live stats" aria-haspopup="dialog"><svg><use href="#i-bolt"/></svg></button>
+        <button class="icon-btn" id="settings-btn" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><svg><use href="#i-sliders"/></svg></button>
+      </div>
+    </header>
+    <div class="banner" id="banner" hidden></div>
+
+    <section class="scroller" id="scroller">
+      <div class="thread" id="thread" role="log" aria-live="off" aria-label="Conversation">
+        <div class="empty" id="empty">
+          <svg class="empty-mark" aria-hidden="true"><use href="#logo"/></svg>
+          <h1 id="greeting">Hello</h1>
+          <p class="empty-sub" id="empty-sub">Private AI on your own hardware. Nothing leaves your network.</p>
+          <div class="suggest" id="suggest"></div>
+        </div>
+      </div>
+      <button class="jump" id="jump" type="button" hidden><svg><use href="#i-arrow-down"/></svg>New messages</button>
+    </section>
+    <div class="sr-only" id="announce" aria-live="polite"></div>
+
+    <footer class="composer-wrap">
+      <div class="improve-box" id="improve-box" hidden></div>
+      <div class="plan-bar" id="plan-bar" hidden></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="att-row" id="att-row" hidden></div>
+        <textarea id="input" rows="1" placeholder="Message YSSVirus Assistant…" aria-label="Message" enterkeyhint="send"></textarea>
+        <div class="composer-bar">
+          <div class="att-menu-wrap">
+            <button class="icon-btn" id="attach-btn" type="button" title="Attach files, PDFs or images" aria-label="Attach" aria-haspopup="menu"><svg><use href="#i-clip"/></svg></button>
+            <button class="icon-btn" id="tpl-btn" type="button" title="Prompt templates (type / in an empty message)" aria-label="Prompt templates" aria-haspopup="dialog"><svg><use href="#i-book"/></svg></button>
+            <button class="icon-btn tools-btn" id="tools-btn" type="button" aria-label="Tools" aria-haspopup="menu" hidden><svg><use href="#i-tool"/></svg></button>
+            <button class="icon-btn tools-btn" id="help-btn" type="button" title="Plan together, prompt helper and chains" aria-label="Plan together, prompt helper and chains" aria-haspopup="menu" hidden><svg><use href="#i-chain"/></svg></button>
+            <button class="icon-btn perms-btn" id="perms-btn" type="button" aria-label="Permissions" aria-haspopup="dialog" title="Permissions: when to ask, what's allowed, revoke all" hidden><svg><use href="#i-lock"/></svg></button>
+          </div>
+          <button type="button" class="ctx" id="ctx" aria-haspopup="dialog" aria-expanded="false" title="How much of the model's memory this chat uses"><span class="ctx-bar"><i id="ctx-fill"></i></span><span id="ctx-text">0 / 0</span></button>
+          <button class="icon-btn mic-btn" id="mic-btn" type="button" aria-label="Talk" aria-pressed="false" hidden><svg><use href="#i-mic"/></svg></button>
+          <button class="btn small steer-btn" id="steer-btn" type="button" title="Send this to the answer while it works: it carries on and takes it into account (Enter)" hidden><svg><use href="#i-edit"/></svg>Steer</button>
+          <button class="send" id="send" type="submit" aria-label="Send" title="Send (Enter)"><svg><use href="#i-send"/></svg></button>
+        </div>
+      </form>
+      <p class="fine">Runs on your own hardware. Answers can be wrong; check anything important.</p>
+      <input type="file" id="file-any" multiple hidden>
+      <input type="file" id="file-audio" accept="audio/*" capture hidden>
+      <input type="file" id="file-img" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    </footer>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Settings" hidden>
+    <div class="drawer-head"><h2>Settings</h2>
+      <div class="drawer-acts"><button class="icon-btn" id="drawer-size" type="button" aria-label="Widen settings" title="Widen settings"><svg><use href="#i-expand"/></svg></button><button class="icon-btn" id="drawer-close" type="button" aria-label="Close settings"><svg><use href="#i-x"/></svg></button></div></div>
+    <div class="sg-searchbar"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="sg-search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false"></div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <section class="lab" id="lab" aria-label="Model Lab" hidden>
+    <header class="lab-head">
+      <svg class="lab-mark" aria-hidden="true"><use href="#i-flask"/></svg>
+      <h2>Model Lab</h2>
+      <nav class="lab-tabs" id="lab-tabs" role="tablist" aria-label="Lab sections"></nav>
+      <button class="icon-btn" id="lab-close" type="button" title="Close the Lab (Esc)" aria-label="Close the Lab"><svg><use href="#i-x"/></svg></button>
+    </header>
+    <div class="lab-body" id="lab-body"></div>
+  </section>
+
+  <section class="lab" id="models-page" aria-label="Library" hidden>
+    <header class="lab-head">
+      <svg class="lab-mark" aria-hidden="true"><use href="#i-chip"/></svg>
+      <h2>Library</h2>
+      <nav class="lab-tabs" id="models-tabs" role="tablist" aria-label="Library sections"></nav>
+      <button class="icon-btn" id="models-close" type="button" title="Close (Esc)" aria-label="Close the library"><svg><use href="#i-x"/></svg></button>
+    </header>
+    <div class="lab-body" id="models-body"></div>
+  </section>
+
+  <div class="popover stats" id="stats" role="dialog" aria-label="Live stats" hidden></div>
+  <div class="menu" id="menu" role="menu" hidden></div>
+
+  <section class="login" id="login" hidden>
+    <form class="login-card" id="login-form" data-step="password">
+      <svg class="login-mark" aria-hidden="true"><use href="#logo"/></svg>
+      <h1 id="login-title">YSSVirus Assistant</h1>
+      <p id="login-lead">Sign in with your account. You'll stay signed in on this device for 30 days.</p>
+      <div class="lf" data-for="password setup">
+        <label for="login-user">Username</label>
+        <input class="lf-in" id="login-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+      </div>
+      <div class="lf" data-for="password setup">
+        <label for="login-pass">Password</label>
+        <div class="pw"><input id="login-pass" type="password" autocomplete="current-password" spellcheck="false"><button type="button" class="icon-btn" id="pass-show" aria-label="Show password"><svg><use href="#i-lock"/></svg></button></div>
+      </div>
+      <div class="lf" data-for="setup">
+        <label for="login-pass2">Password again</label>
+        <input class="lf-in" id="login-pass2" type="password" autocomplete="new-password" spellcheck="false">
+      </div>
+      <div class="lf" data-for="code">
+        <label for="login-code">6-digit code from your authenticator app</label>
+        <input class="lf-in code" id="login-code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="11" placeholder="123 456">
+        <p class="hint">Lost your phone? Type one of your recovery codes instead.</p>
+      </div>
+      <div class="lf" data-for="token">
+        <label for="token">Sign-in link or token</label>
+        <div class="pw"><input id="token" type="password" autocomplete="off" spellcheck="false"><button type="button" class="icon-btn" id="token-show" aria-label="Show token"><svg><use href="#i-lock"/></svg></button></div>
+      </div>
+      <p class="login-err" id="login-err" role="alert"></p>
+      <button class="btn primary" type="submit" id="login-btn">Sign in</button>
+      <button class="btn ghost" type="button" id="login-alt" hidden>Start over</button>
+      <p class="login-server" id="login-server"></p>
+    </form>
+  </section>
+
+  <div class="unreach" id="unreach" hidden>
+    <div class="unreach-card">
+      <svg aria-hidden="true"><use href="#i-server"/></svg>
+      <h1 id="unreach-title">Can't reach the server</h1>
+      <p id="unreach-text">The assistant's server isn't answering.</p>
+      <div class="row"><button class="btn primary" id="unreach-retry" type="button">Try again</button><button class="btn" id="unreach-settings" type="button">Change server</button></div>
+    </div>
+  </div>
+
+  <div class="drop" id="drop" hidden><div><svg><use href="#i-clip"/></svg><p>Drop files, PDFs or images</p></div></div>
+  <dialog class="dialog" id="dialog"><form method="dialog" id="dialog-form"></form></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

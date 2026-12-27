@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The AI PC serves plain http on the local network (192.168.x.x and the like), which Android blocks by
+     default. The app only ever opens addresses the person picked or found on their own network. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,24 @@
+# Your own data, never part of the project
+app/data/
+app/.run/
+app/engine/
+app/models/
+app/adapters/
+app/install.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+app/android/build/
