@@ -4,7 +4,7 @@
 
 No cloud, no subscription. It was built on, and for, an ordinary gaming PC (GTX 1060 with 6 GB, 46 GB RAM), not a server.
 
-**[Download for Windows](download/YSSVirus-Assistant-Setup-v83.exe)** · [Android app](download/YSSVirus-Assistant-0.2.5.apk) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
+**[Download the latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest)** (Windows and Android) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
 
 ![A chat in YSSVirus Assistant, with sample data](docs/images/chat.jpg)
 
@@ -68,7 +68,7 @@ The extra tools need up to about 4 GB more in downloads if you take all of them.
 
 ## Install
 
-1. Download **[YSSVirus-Assistant-Setup-v83.exe](download/YSSVirus-Assistant-Setup-v83.exe)** (16 MB; on GitHub, press *Download raw file*).
+1. Download **YSSVirus-Assistant-Setup-v83.exe** (16 MB) from the [latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest). The same file is in [`download/`](download/).
 2. If you like, compare it with [`SHA256SUMS.txt`](download/SHA256SUMS.txt):
 
    ```powershell
