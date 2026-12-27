@@ -2,17 +2,27 @@
 
 **An AI assistant for Windows that runs on your own PC, does real work on it, and tests that work before it says "done".**
 
-No cloud, no account, no subscription. It was built on, and for, an ordinary gaming PC (GTX 1060 with 6 GB, 46 GB RAM), not a server.
+No cloud, no subscription. It was built on, and for, an ordinary gaming PC (GTX 1060 with 6 GB, 46 GB RAM), not a server.
 
-![A chat](docs/images/chat.jpg)
+**[Download for Windows](download/YSSVirus-Assistant-Setup-v83.exe)** · [Android app](download/YSSVirus-Assistant-0.2.5.apk) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
 
-## Download
+![A chat in YSSVirus Assistant, with sample data](docs/images/chat.jpg)
 
-1. Get **[YSSVirus-Assistant-Setup-v83.exe](download/YSSVirus-Assistant-Setup-v83.exe)** (16 MB, Windows 10/11, no administrator rights needed for the app itself).
-2. Run it. Windows warns once because the file isn't code-signed: *More info → Run anyway*. The checksum is in [`download/SHA256SUMS.txt`](download/SHA256SUMS.txt).
-3. Open the app, make your account, and let it pick a model that fits your PC.
+## Contents
 
-The model is a separate download (a few GB for a small one, about 36 GB for the default). After that it works offline. There is also an [Android app](download/YSSVirus-Assistant-0.2.5.apk) that uses your PC's AI over your own Wi-Fi.
+1. [What makes it different](#what-makes-it-different)
+2. [What it can do](#what-it-can-do)
+3. [What you need](#what-you-need)
+4. [Install](#install)
+5. [First steps](#first-steps)
+6. [Dependencies](#dependencies)
+7. [How it works](#how-it-works)
+8. [Privacy and security](#privacy-and-security)
+9. [Settings and commands](#settings-and-commands)
+10. [Build it yourself](#build-it-yourself)
+11. [What's in this repository](#whats-in-this-repository)
+12. [If something goes wrong](#if-something-goes-wrong)
+13. [Status, licence and credits](#status-licence-and-credits)
 
 ## What makes it different
 
@@ -21,38 +31,167 @@ The model is a separate download (a few GB for a small one, about 36 GB for the 
 - **It copes with small PCs.** Long chats and big files are condensed instead of cut off. If a tool needs more memory than is free, the app unloads the model, runs the tool, loads the model again and carries on where it was.
 - **You can compare models on your own hardware.** The Model Lab runs the same tasks on several models or settings and shows the actual results (files, 3D models, games), not only scores.
 
-## What's in it
+## What it can do
 
-| | |
-|---|---|
-| **Work on files** | Read, search, edit and write files of any length, with approvals |
-| **Live browser** | Watch it use a page, take over, or circle something and say "fix this" |
-| **Plans and chains** | Plan a big job together, or hand work from one AI to the next (plan, code, review) |
-| **Library** | Models from many makers, checked for unsafe content before loading; 99 ready-made prompts and roles |
-| **Extra tools** | CAD models with 3D view, looking inside programs with Ghidra, video tools, network inspection |
-| **Voice** | Talk to it and have answers read aloud, all on your PC |
-| **Memory and notes** | Finds things from earlier chats; keeps a map of each project |
-| **Connections** | Google Calendar and Gmail, with levels you choose; OpenAI-compatible API for other programs |
+| | What you get | Extra software |
+|---|---|---|
+| **[Work on files](docs/GUIDE.md#tools-let-it-work-on-your-pc)** | Read, search, edit and write files of any length, with approvals | None |
+| **[Search the web](docs/GUIDE.md#the-internet-search-and-read-web-pages)** | Finds and reads public pages, and names its sources | None for simple pages |
+| **[Run code safely](docs/GUIDE.md#sandboxes-run-scripts-and-tests-apart-from-your-pc)** | Tries scripts and tests in a throwaway box | [Docker](docs/DEPENDENCIES.md#docker-desktop) |
+| **[Live browser](docs/GUIDE.md#live-browser-try-out-what-it-builds)** | Watch it use a page, take over, or circle something and say "fix this" | [Isolated browser](docs/DEPENDENCIES.md#isolated-browser) |
+| **CAD parts** | Makes exact 3D parts from a description (STEP, STL) and shows them | [CAD tools](docs/DEPENDENCIES.md#cad-tools) |
+| **Look inside programs** | Reads what an exe does without starting it | [Ghidra](docs/DEPENDENCIES.md#ghidra) |
+| **Voice** | Talk to it and have answers read aloud, all on your PC | [Speech](docs/DEPENDENCIES.md#speech-to-text) and [voice](docs/DEPENDENCIES.md#natural-voice) |
+| **[Memory](docs/GUIDE.md#memory-it-remembers-earlier-chats-without-getting-slower)** | Finds things from earlier chats and keeps an overview of each project | None |
+| **Plans and chains** | Plan a big job together, or hand work from one AI to the next (plan, code, review) | None |
+| **[Prompt library](docs/GUIDE.md#prompt-templates)** | 99 ready-made prompts and roles, plus your own | None |
+| **[Model library](docs/GUIDE.md#models-whats-installed-a-library-add-and-remove)** | Models from many makers, checked for unsafe content before loading | None |
+| **[Model Lab](docs/GUIDE.md#model-lab-shape-test-and-compare-models)** | Tests and compares models side by side | [Docker](docs/DEPENDENCIES.md#docker-desktop); [video tools](docs/DEPENDENCIES.md#video-tools) for some tests |
+| **[Schedules](docs/GUIDE.md#schedules-tools-on-a-timer)** | Runs a tool at set times | None |
+| **Google [Calendar](docs/GUIDE.md#google-calendar) and [Gmail](docs/GUIDE.md#gmail-search-read-draft-and-if-you-allow-it-send)** | Reads, drafts, plans or sends, as far as you allow | Your own Google sign-in |
+| **API** | OpenAI-compatible, so other programs can use your model | None |
 
-![Library](docs/images/library.jpg)
+![The library, where tools and the software they need are switched on](docs/images/library.jpg)
 
 ## What you need
 
-- Windows 10 or 11 (Linux works through `app/install.sh`, with less testing)
-- 16 GB RAM for small models; about 32 GB or more for the default one
-- An NVIDIA card helps but isn't required
-- Docker Desktop for the sandbox, the live browser and most extra tools (Setup offers it)
+| | Small models | The default model |
+|---|---|---|
+| **System** | Windows 10 or 11, 64-bit | the same |
+| **Memory** | 16 GB | about 32 GB or more |
+| **Free disk space** | about 5 to 10 GB | about 40 GB, preferably on an SSD |
+| **Graphics card** | Not required; NVIDIA helps | NVIDIA with 6 GB or more helps |
 
-On the PC above, the default model writes about 14 tokens (roughly 10 words) a second. It isn't as fast or as clever as the big cloud models; small jobs take minutes, big ones much longer.
+The extra tools need up to about 4 GB more in downloads if you take all of them. Linux works through [`app/install.sh`](app/install.sh), with less testing.
 
-## Learn more
+**How fast is it?** On the PC above, the default model writes about 14 tokens (roughly 10 words) a second. It isn't as fast or as clever as the big cloud models: small jobs take minutes, big ones much longer.
 
-- [Full guide](docs/GUIDE.md): every feature and setting
-- [For developers](docs/DEVELOPING.md): how it's built, tested and packaged
-- [Third-party licences](app/web/vendor/LICENSES.md)
+## Install
 
-## Status and credits
+1. Download **[YSSVirus-Assistant-Setup-v83.exe](download/YSSVirus-Assistant-Setup-v83.exe)** (16 MB; on GitHub, press *Download raw file*).
+2. If you like, compare it with [`SHA256SUMS.txt`](download/SHA256SUMS.txt):
 
-Experimental, made by one person for their own use first. Expect rough edges and please report them. Don't open its port to the internet: it's meant for your own network.
+   ```powershell
+   Get-FileHash .\YSSVirus-Assistant-Setup-v83.exe
+   ```
 
-Designed by YSSVirus, with most of the code written by Claude (Anthropic). It stands on [llama.cpp](https://github.com/ggml-org/llama.cpp) and open-weight models. [MIT licence](LICENSE); models and extra tools have their own licences.
+3. Run it. Windows warns once because the file isn't code-signed: *More info → Run anyway*. The app itself needs no administrator rights. Turning on WSL 2 for Docker asks for them once.
+4. Tick the extra tools you want. You can add them later as well.
+5. Open the app, make your account and let it pick a model that fits your PC.
+
+**Android:** copy the [apk](download/YSSVirus-Assistant-0.2.5.apk) to your phone, open it and pick your PC. It uses your PC's AI over your own Wi-Fi, once sharing is on ([details](app/android/README.md)).
+
+**Update:** run a newer Setup. Your chats, settings and models stay. **Uninstall:** Windows' *Apps & features*; your data stays there too.
+
+## First steps
+
+1. **Share a folder:** Settings → Tools. The assistant sees nothing until you do.
+2. **Ask for something small,** for example: *"Make a to-do page in this folder and check in the browser that adding an item works."*
+3. **Read the cards.** Anything that changes something waits for *Allow* or *Deny*.
+4. **Pick a profile** at the top: `chat`, `code`, `security`, `max` or `fast`.
+
+## Dependencies
+
+The program uses **no pip packages and no npm packages to install**: only Python's standard library, and a few web libraries that are included. What it uses beyond that:
+
+| Part | What for | Needed? | Licence |
+|---|---|---|---|
+| [Python 3.14](docs/DEPENDENCIES.md#python) | Runs the app | Included in Setup | PSF-2.0 |
+| [marked, DOMPurify, highlight.js, PDF.js, fonts](docs/DEPENDENCIES.md#web-page-libraries) | The page | Included in Setup | MIT, Apache-2.0, BSD, OFL |
+| [llama.cpp](docs/DEPENDENCIES.md#llamacpp) | Runs the model | **Yes** | MIT |
+| [A model](docs/DEPENDENCIES.md#a-model) | The AI itself | **Yes**, you choose | Differs per model |
+| [Docker Desktop](docs/DEPENDENCIES.md#docker-desktop) | Keeps tools away from your files | Optional | Docker's own terms |
+| [Isolated browser](docs/DEPENDENCIES.md#isolated-browser) (Playwright, Chromium) | Opens and tests pages | Optional | Apache-2.0 and others |
+| [Node.js](docs/DEPENDENCIES.md#nodejs) | Runs JavaScript apps | Optional | MIT and others |
+| [CAD tools](docs/DEPENDENCIES.md#cad-tools) (CadQuery, Open CASCADE) | 3D parts | Optional | Apache-2.0, LGPL and others |
+| [Ghidra](docs/DEPENDENCIES.md#ghidra) | Looks inside programs | Optional | Apache-2.0 |
+| [Video tools](docs/DEPENDENCIES.md#video-tools) (FFmpeg) | Some Lab tests | Optional | BSD and others |
+| [whisper.cpp](docs/DEPENDENCIES.md#speech-to-text) | Speech to text | Optional | MIT |
+| [Piper](docs/DEPENDENCIES.md#natural-voice) | Natural voice | Optional | MIT, with a GPL part |
+
+**[The full breakdown](docs/DEPENDENCIES.md)** has every package with its version, size, source, licence and checksum, plus [what needs what](docs/DEPENDENCIES.md#what-needs-what), [online services](docs/DEPENDENCIES.md#online-services-all-optional) and [how downloads are checked](docs/DEPENDENCIES.md#how-downloads-are-checked).
+
+## How it works
+
+```mermaid
+flowchart LR
+  You["App window, browser<br/>or phone"] --> Gateway["The app's server<br/>sign-in, chats, tools"]
+  Gateway --> Engine["llama.cpp<br/>with your model"]
+  Gateway -->|asks you first| Files["Folders you share"]
+  Gateway --> Docker["Docker: sandbox, live browser,<br/>CAD, Ghidra"]
+```
+
+One small server on your PC stands between everything, and the model is only reachable through it. [How it works](docs/ARCHITECTURE.md) explains the steps behind an answer, how a 35B model fits on a 6 GB card, and [which file does what](docs/ARCHITECTURE.md#which-file-does-what).
+
+## Privacy and security
+
+- Your chats, files and voice stay on your PC. There's no telemetry.
+- It goes online only to download what you choose, or when you let it use the web or connect an account: [the full list](docs/SECURITY.md#when-it-goes-online).
+- It has no HTTPS. Use it on your own network, and **never open its port to the internet**.
+- An action you allow runs with your rights, so read the card before you press *Allow*.
+
+More: [Privacy and security](docs/SECURITY.md), including its [known limits](docs/SECURITY.md#known-limits).
+
+## Settings and commands
+
+Nearly everything can be set in the app, with an explanation behind each **i**. Underneath is one commented file, [`config.toml`](app/config.toml) ([guide](docs/GUIDE.md#configuration-configtoml)).
+
+From source, `ai.ps1` in the `app` folder gives you the same in a terminal:
+
+| Command | What it does |
+|---|---|
+| `.\ai.ps1 start web` | Starts the app in your browser |
+| `.\ai.ps1 stop` | Stops everything and frees the memory |
+| `.\ai.ps1 doctor` | Checks this PC |
+| `.\ai.ps1 pull` | Downloads a model |
+| `.\ai.ps1 software` | Extra tools: what's there, and installing them |
+| `.\ai.ps1 bench` | Measures the speed |
+
+All of them: [Usage](docs/GUIDE.md#usage).
+
+## Build it yourself
+
+```powershell
+git clone <this repository's address>
+cd YSSVirus-Assistant\app
+python aictl.py start web
+```
+
+The tests need no model, graphics card or internet:
+
+```powershell
+python -m unittest discover -s tests
+```
+
+[For developers](docs/DEVELOPING.md) covers the page tests and rules worth keeping. There are separate pages for building [Setup](app/installer/README.md) and the [Android app](app/android/README.md).
+
+## What's in this repository
+
+| Folder | What's there |
+|---|---|
+| [`app/`](app/) | The program's source code |
+| [`app/web/`](app/web/) | The page |
+| [`app/tests/`](app/tests/) | Automated tests |
+| [`app/installer/`](app/installer/) | Builds the Setup exe |
+| [`app/android/`](app/android/) | The phone app |
+| [`docs/`](docs/) | [Guide](docs/GUIDE.md), [dependencies](docs/DEPENDENCIES.md), [how it works](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), [developers](docs/DEVELOPING.md) |
+| [`download/`](download/) | The finished Setup exe and Android app, with checksums |
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Windows blocks the Setup file | It isn't code-signed: *More info → Run anyway*, after comparing the checksum |
+| "Missing Visual C++ runtime" | Install it [from Microsoft](docs/DEPENDENCIES.md#visual-c-runtime), then load the model again |
+| The model won't load, or is very slow | Choose a smaller one: Library → *Pick a model for me*. See [Speed](docs/GUIDE.md#speed) |
+| A tool says Docker isn't running | Open Docker Desktop and try again |
+| A model download stops | Start it again: it carries on where it stopped |
+| Your phone can't find the PC | Turn on sharing, use the same Wi-Fi, and allow Python in Windows' firewall on private networks ([steps](docs/GUIDE.md#use-it-from-another-device)) |
+
+## Status, licence and credits
+
+Experimental, made by one person for their own use first. Expect rough edges, and please report them.
+
+- **Licence:** the project's code is [MIT](LICENSE). Models and extra tools have [their own licences](docs/DEPENDENCIES.md#licence-notes).
+- **Made by** YSSVirus, with most of the code written by Claude (Anthropic).
+- **Stands on** [llama.cpp](https://github.com/ggml-org/llama.cpp), open-weight models, and everything on the [dependencies page](docs/DEPENDENCIES.md).
