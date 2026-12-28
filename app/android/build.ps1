@@ -1,4 +1,4 @@
-# Builds the YSSVirus Assistant Android app (an .apk you can install on a phone) without Gradle:
+# Builds the YSSLabs Android app (an .apk you can install on a phone) without Gradle:
 # aapt2 (resources) -> javac -> d8 (dex) -> zipalign -> apksigner.
 #
 # Needs a JDK 17 and an Android SDK with platforms;android-36 and build-tools;36.1.0.
@@ -6,7 +6,7 @@
 # The signing key is kept OUTSIDE the repo (default: <toolchain>\keys). Keep it: an update of the app on the
 # phone must be signed with the same key, or Android refuses to install it over the old one.
 #
-#   powershell -ExecutionPolicy RemoteSigned -File build.ps1         -> build\YSSVirus-Assistant.apk
+#   powershell -ExecutionPolicy RemoteSigned -File build.ps1         -> build\YSSLabs.apk
 param(
     [string]$Toolchain = (Join-Path $env:USERPROFILE "Documents\claude\android-toolchain"),
     [string]$Jdk = "",
@@ -71,11 +71,11 @@ if (-not (Test-Path $ks)) {
     [IO.File]::WriteAllText($pwFile, $pw)
     Invoke-Step "Make the signing key (once)" {
         & "$Jdk\bin\keytool.exe" -genkeypair -keystore $ks -storepass $pw -keypass $pw -alias yssvirus `
-            -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=YSSVirus Assistant"
+            -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=YSSLabs"
     }
 }
 $pw = [IO.File]::ReadAllText($pwFile).Trim()
-$apk = Join-Path $out "YSSVirus-Assistant.apk"
+$apk = Join-Path $out "YSSLabs.apk"
 Invoke-Step "Sign" { & "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$pw" --ks-key-alias yssvirus --out $apk "$out\aligned.apk" }
 Invoke-Step "Check signature" { & "$bt\apksigner.bat" verify $apk }
 Remove-Item "$out\base.apk", "$out\aligned.apk", "$out\res.zip" -ErrorAction SilentlyContinue

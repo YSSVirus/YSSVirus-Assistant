@@ -280,6 +280,27 @@ class ServerMode(Env):
         self.quiet(aictl.cmd_stop, self.cfg)
         self.assertIn("unloaded", self.quiet(aictl.cmd_unload, self.cfg))  # no gateway: just stops the engine
 
+    def test_a_settings_file_from_before_the_new_name(self):
+        old = self.tmp / "old.toml"
+        text = (aictl.ROOT / "config.toml").read_text(encoding="utf-8").replace('name = "YSSLabs"', 'name = "YSSVirus Assistant"')
+        self.assertIn("YSSVirus Assistant", text)
+        old.write_text(text, encoding="utf-8")
+        self.assertEqual(aictl.load_config(old)["server"]["name"], "YSSLabs")
+        self.assertEqual(old.read_text(encoding="utf-8"), text, "the file isn't changed")
+        old.write_text(text.replace("YSSVirus Assistant", "Home AI"), encoding="utf-8")
+        self.assertEqual(aictl.load_config(old)["server"]["name"], "Home AI", "a name of your own stays")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows icons")
+    def test_new_icons_replace_the_ones_with_the_old_name(self):
+        ran = []
+        done = mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.object(aictl.subprocess, "run", side_effect=lambda a, **k: ran.append(a[-1]) or done):
+            self.quiet(aictl.cmd_shortcuts, self.cfg)
+            self.quiet(aictl.cmd_shortcuts, {**self.cfg, "server": {**self.cfg["server"], "name": aictl.OLD_NAME}})
+        self.assertEqual(ran[0].count("Remove-Item"), 4)
+        self.assertIn("-like '*aictl.py*'", ran[0], "only this app's own icons")
+        self.assertNotIn("Remove-Item", ran[1])
+
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux .desktop shortcuts")
     def test_linux_shortcuts(self):
         home = self.tmp / "home"

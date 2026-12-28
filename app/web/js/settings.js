@@ -866,7 +866,7 @@ function chatLogBlock() {
     refreshDrawer();
   };
   const get = async (all) => {
-    try { download(`yssvirus-conversation-log${all ? "-everyone" : ""}.jsonl`, await app.api.chatLog(all), "application/x-ndjson"); }
+    try { download(`ysslabs-conversation-log${all ? "-everyone" : ""}.jsonl`, await app.api.chatLog(all), "application/x-ndjson"); }
     catch (x) { toast(x.message, { error: true }); }
   };
   return h("div.field", {}, h("div.lab", {}, "Conversation log"),
@@ -1043,7 +1043,7 @@ function aboutSect() {
   const e = st.engine || {};
   return sect("About",
     h("dl.kv", {},
-      h("dt", {}, "App"), h("dd", {}, `${st.name || "YSSVirus Assistant"} ${st.version || ""}`.trim()),
+      h("dt", {}, "App"), h("dd", {}, `${st.name || "YSSLabs"} ${st.version || ""}`.trim()),
       h("dt", {}, "This page"), h("dd", {}, (app.pageBuild || "").replace("yssvirus-shell-", "web ") || "–",
         st.app && app.pageBuild && st.app !== app.pageBuild ? ` (the AI PC has ${st.app.replace("yssvirus-shell-", "web ")}: reload)` : ""),
       /YSSVirusAssistantApp\/([\d.]+)/.test(navigator.userAgent)

@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-UA = "YSSVirus-Assistant/0.3 (self-hosted AI assistant)"
+UA = "YSSLabs/0.3 (self-hosted AI assistant)"
 PAGE_MAX_BYTES = 3_000_000
 PAGE_CHARS = 12_000
 TIMEOUT = 20
@@ -122,7 +122,7 @@ def _basic(q: str, n: int) -> list[dict]:
     out = []
     try:
         d = _json("https://api.duckduckgo.com/?" + urllib.parse.urlencode(
-            {"q": q, "format": "json", "no_html": 1, "skip_disambig": 1, "t": "yssvirus-assistant"}))
+            {"q": q, "format": "json", "no_html": 1, "skip_disambig": 1, "t": "ysslabs"}))
         if d.get("AbstractText"):
             out.append({"title": d.get("Heading") or q, "url": d.get("AbstractURL", ""), "snippet": d["AbstractText"]})
         if d.get("Answer"):

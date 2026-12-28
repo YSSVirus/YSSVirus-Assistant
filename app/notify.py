@@ -153,7 +153,7 @@ class Notifier:
         s = self.get(user)
         if not s["topic"]:
             raise ValueError("turn phone notifications on first")
-        ok, err = self.sender(s, "YSSVirus Assistant", "Test: phone notifications work.", "bell")
+        ok, err = self.sender(s, "YSSLabs", "Test: phone notifications work.", "bell")
         return {"sent": ok, "error": err}
 
     def _send_bg(self, s, title, body, tags):
@@ -163,7 +163,7 @@ class Notifier:
     def _post(s: dict, title: str, body: str, tags: str) -> tuple[bool, str]:
         url = f"{s['server']}/{urllib.parse.quote(s['topic'])}"
         req = urllib.request.Request(url, data=body.encode("utf-8"), method="POST",
-                                     headers={"Title": title, "Tags": tags, "User-Agent": "YSSVirus-Assistant"})
+                                     headers={"Title": title, "Tags": tags, "User-Agent": "YSSLabs"})
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return 200 <= r.status < 300, ""

@@ -51,7 +51,7 @@ function codesBox(codes) {
     h("p.hint", {}, "Each one signs you in once if you lose your phone. Keep them somewhere safe. They won't be shown again."),
     h("ol.codes", {}, codes.map((c) => h("li", {}, c))),
     h("div.row", {},
-      h("button.btn.small", { type: "button", onclick: () => download("yssvirus-recovery-codes.txt", codes.join("\n") + "\n", "text/plain") }, icon("i-download"), "Download"),
+      h("button.btn.small", { type: "button", onclick: () => download("ysslabs-recovery-codes.txt", codes.join("\n") + "\n", "text/plain") }, icon("i-download"), "Download"),
       h("button.btn.small", { type: "button", onclick: async () => {
         try { await navigator.clipboard.writeText(codes.join("\n")); toast("Copied"); } catch { toast("Couldn't copy", { error: true }); }
       } }, icon("i-copy"), "Copy"),

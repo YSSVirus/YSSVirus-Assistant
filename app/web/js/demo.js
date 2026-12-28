@@ -148,7 +148,7 @@ export class DemoApi {
     await sleep(40);
     // a model change that was asked to wait (like switchqueue.py; in the demo nobody else uses the model)
     const sw = o?.switchId ? { switch: { id: o.switchId, state: o.switchId !== this.switchId ? "gone" : this.engine.state === "ready" ? "done" : "loading" } } : {};
-    return { name: "YSSVirus Assistant", version: "0.3.0", auth: { required: false, ok: true, user: { name: "you", role: "admin" } }, engine: { ...this.engine },
+    return { name: "YSSLabs", version: "0.3.0", auth: { required: false, ok: true, user: { name: "you", role: "admin" } }, engine: { ...this.engine },
       switch: null, ...sw, switch_queue: [], resources: this.resBrief(), advice: this.adviceNow || null,
       system: { cpu: "AMD Ryzen 7 5800X (demo)", cores: 16, ram_total: 46.0, ram_free: 19.4 + Math.random(), gpu: "NVIDIA GeForce GTX 1060 6GB" },
       storage: { server: true }, limits: { max_upload_mb: 25 } };
@@ -209,7 +209,7 @@ export class DemoApi {
   }
   async serverAction(b) {
     await sleep(120);
-    if (b.action === "report") return { text: "YSSVirus Assistant, about this PC\nMemory: 46 GB (demo)" };
+    if (b.action === "report") return { text: "YSSLabs, about this PC\nMemory: 46 GB (demo)" };
     if (b.action === "adapt") { (this.adapted ||= []).push(b); this.adviceNow = null; return { ok: true }; }
     if (b.action === "unload") Object.assign(this.engine, { state: "stopped", unloaded: "manual" });
     else if (b.action === "load") {
@@ -230,7 +230,7 @@ export class DemoApi {
         throw new ApiError(400, "demo", "the preview can't reach other PCs");
       }
       this.runsOn = b.server;
-    } else if (b.action === "shortcuts") return { ok: true, files: ["YSSVirus Assistant.lnk", "Stop YSSVirus Assistant.lnk"] };
+    } else if (b.action === "shortcuts") return { ok: true, files: ["YSSLabs.lnk", "Stop YSSLabs.lnk"] };
     else if (b.action === "docker_setup") return { ok: true };
     else if (b.action === "shutdown") throw new ApiError(400, "demo", "the preview can't shut down");
     return { ok: true };
@@ -281,7 +281,7 @@ export class DemoApi {
     if (b.name === "browser" || b.name === "run_app") return this.liveTool(b);
     await sleep(b.name === "run_powershell" ? 900 : 250);
     const out = {
-      list_dir: ["C:\\Users\\you\\Desktop (4 items)", "Projects/", "YSSVirus Assistant.lnk  (1.2 KB, 2026-12-11 09:12)",
+      list_dir: ["C:\\Users\\you\\Desktop (4 items)", "Projects/", "YSSLabs.lnk  (1.2 KB, 2026-12-11 09:12)",
         "notes.txt  (3.4 KB, 2026-12-10 22:40)", "receipt.pdf  (88.1 KB, 2026-12-09 15:03)"].join("\n"),
       web_search: ["Web search (demo): llama.cpp latest release", "1. Releases · ggml-org/llama.cpp", "   https://github.com/ggml-org/llama.cpp/releases",
         "   The newest numbered builds with Windows CUDA 12.4 zips."].join("\n"),
@@ -606,7 +606,7 @@ export class DemoApi {
     const fit = (level, reason) => ({ level, reason });
     this.md ||= {
       can_edit: true, checked: "2026-12-14", queue: [], setup: null, loaded: "qwen4-35b",
-      machine: { ram_gb: 42.8, vram_gb: 6, gpu: "Demo GPU 6 GB", disk_free_gb: 148.5, models_dir: "C:\\Users\\you\\YSSVirus\\models" },
+      machine: { ram_gb: 42.8, vram_gb: 6, gpu: "Demo GPU 6 GB", disk_free_gb: 148.5, models_dir: "C:\\Users\\you\\YSSLabs\\models" },
       models: [
         { name: "qwen4-35b", source: "hf", ref: "unsloth/Qwen4-35B-A3B-GGUF", label: "unsloth/Qwen4-35B-A3B-GGUF [UD-Q4_K_XL]", quant: "UD-Q4_K_XL",
           mmproj: "F16", note: "", context: 65536, have: true, partial: false, bytes: 37.1e9, files: ["a.gguf", "b.gguf", "mmproj-F16.gguf"],

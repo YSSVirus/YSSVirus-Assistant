@@ -114,7 +114,7 @@ class GatewayNotify(Env):
         self.assertEqual(self.req(self.url + "/api/notify", {"when": "nope"})[0], 400)
         self.assertTrue(self.req(self.url + "/api/notify/test", {})[2]["sent"])
         self.assertTrue(self.req(self.url + "/api/notify/done", {"seconds": 3})[2]["sent"])
-        self.assertEqual([t for _, t, _ in self.sent], ["YSSVirus Assistant", "Answer ready"])
+        self.assertEqual([t for _, t, _ in self.sent], ["YSSLabs", "Answer ready"])
         # signed-out LAN devices get nothing
         self.assertEqual(self.req(self.url + "/api/notify", headers=LAN)[0], 401)
 

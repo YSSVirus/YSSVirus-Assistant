@@ -1,4 +1,4 @@
-﻿# The Setup window for YSSVirus Assistant (Windows Forms, part of Windows: nothing to install).
+﻿# The Setup window for YSSLabs (Windows Forms, part of Windows: nothing to install).
 # Pages: your data -> options -> progress (live steps, timer, details) -> done, or restart.
 # The work itself is install.ps1, run in this window's own (windowless) console with the answers from these
 # pages; its progress lines ("##step <id> <state> <text>", "##restart <why>", "##done") drive the window,
@@ -13,7 +13,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 trap {  # the window has no console: show what went wrong instead of vanishing
   [Windows.Forms.MessageBox]::Show("Setup stopped: $($_.Exception.Message)`n`n$($_.InvocationInfo.PositionMessage)",
-    'YSSVirus Assistant Setup', 'OK', 'Error') | Out-Null
+    'YSSLabs Setup', 'OK', 'Error') | Out-Null
   exit 1
 }
 
@@ -75,7 +75,7 @@ function Get-Detect {
 }
 $info = Get-Detect
 if (-not $info) {
-  [Windows.Forms.MessageBox]::Show("Setup couldn't look at this PC (install.ps1 -Detect failed).", 'YSSVirus Assistant Setup', 'OK', 'Error') | Out-Null
+  [Windows.Forms.MessageBox]::Show("Setup couldn't look at this PC (install.ps1 -Detect failed).", 'YSSLabs Setup', 'OK', 'Error') | Out-Null
   exit 1
 }
 $name = $info.name
@@ -143,7 +143,7 @@ if ($info.update) {
   $btnBrowse = New-Button 'Browse...'; $btnBrowse.Location = New-Object Drawing.Point(552, ($y - 3)); $btnBrowse.Enabled = $false
   $btnBrowse.Add_Click({
     $d = New-Object Windows.Forms.FolderBrowserDialog
-    $d.Description = 'The folder you ran YSSVirus Assistant from (it holds aictl.py and config.toml)'
+    $d.Description = 'The folder you ran YSSLabs from (it holds aictl.py and config.toml)'
     if ($d.ShowDialog($form) -eq 'OK') { $txtImport.Text = $d.SelectedPath }
   })
   $chkImport.Add_CheckedChanged({ $txtImport.Enabled = $chkImport.Checked; $btnBrowse.Enabled = $chkImport.Checked })
@@ -342,7 +342,7 @@ $btnBack.Add_Click({ if ($script:page -gt 0) { Show-Page ($script:page - 1) } })
 $btnNext.Add_Click({
   if ($script:page -eq 0) {
     if ($chkImport -and $chkImport.Checked -and -not (Test-Path (Join-Path $txtImport.Text 'config.toml'))) {
-      [Windows.Forms.MessageBox]::Show($form, "That folder doesn't hold a YSSVirus Assistant setup (no config.toml in it).", $form.Text, 'OK', 'Warning') | Out-Null
+      [Windows.Forms.MessageBox]::Show($form, "That folder doesn't hold a YSSLabs setup (no config.toml in it).", $form.Text, 'OK', 'Warning') | Out-Null
       return
     }
     Show-Page 1
@@ -475,7 +475,7 @@ function Update-Countdown { $endCount.Text = "Restarting in $($script:left) s" }
 function Restart-Now {
   $countdown.Stop()
   if ($isTest) { $endCount.Text = '(test) Would restart now.'; $btnRestartNow.Enabled = $false; return }
-  & shutdown.exe /r /t 5 /c "YSSVirus Assistant Setup is restarting the PC. Afterwards, open YSSVirus Assistant from its icon to finish."
+  & shutdown.exe /r /t 5 /c "YSSLabs Setup is restarting the PC. Afterwards, open YSSLabs from its icon to finish."
   $endCount.Text = 'Restarting ...'
   $btnRestartNow.Enabled = $false; $btnRestartLater.Enabled = $false
 }

@@ -30,7 +30,7 @@ export function appSect(sect, hint) {
   let notif = "";
   try { server = b.serverLabel(); notif = b.notificationsAllowed() === "true" ? "allowed" : "off"; } catch { /* older app */ }
   return sect("This phone",
-    hint("You're using the YSSVirus Assistant phone app. It keeps an answer going while your screen is off or you're in "
+    hint("You're using the YSSLabs phone app. It keeps an answer going while your screen is off or you're in "
       + "another app, and notifies you when it's ready. That works while your phone is on the same network as the AI PC."),
     h("dl.kv", {}, h("dt", {}, "Server"), h("dd", {}, server || "–"), h("dt", {}, "Notifications"), h("dd", {}, notif || "–")),
     h("div.row.wrap", {},

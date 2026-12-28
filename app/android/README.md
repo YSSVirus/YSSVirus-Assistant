@@ -1,8 +1,8 @@
-# YSSVirus Assistant for Android
+# YSSLabs for Android
 
 The phone app shows the AI PC's own web app (chats, tools, Settings), plus:
 
-- **A server picker.** *Scan my network* finds YSSVirus Assistant on the phone's Wi-Fi (port 8080), or type an
+- **A server picker.** *Scan my network* finds YSSLabs on the phone's Wi-Fi (port 8080), or type an
   address such as `192.168.1.20`. Several servers can be saved; switch in **Settings → Phone notifications →
   This phone → Switch server**.
 - **Answers keep going in the background.** While an answer is being written, a quiet "Working on your answer…"
@@ -28,9 +28,9 @@ It only works while the phone is on the same network as the AI PC, and only for 
 
 ## Install
 
-1. Copy `YSSVirus-Assistant.apk` to the phone and open it. Android asks to allow installing apps from that
+1. Copy `YSSLabs.apk` to the phone and open it. Android asks to allow installing apps from that
    source (Files, Chrome…); allow it for this install.
-2. Open **YSSVirus Assistant**, tap the PC it finds (or type its address) and sign in with your username and password.
+2. Open **YSSLabs**, tap the PC it finds (or type its address) and sign in with your username and password.
 3. Allow notifications when asked (and the microphone, the first time you tap the mic).
 
 The AI PC needs sharing on (Settings → Server & sharing) so the phone can reach it.
@@ -42,7 +42,7 @@ powershell -ExecutionPolicy RemoteSigned -File build.ps1
 ```
 
 Needs a JDK 17 and the Android SDK (`platforms;android-36`, `build-tools;36.1.0`); see the top of `build.ps1`.
-No Gradle. The output is `build\YSSVirus-Assistant.apk`. The signing key is made once outside the repo; keep
+No Gradle. The output is `build\YSSLabs.apk`. The signing key is made once outside the repo; keep
 it, because Android only installs an update signed with the same key.
 
 The page talks to the phone through `window.YSSAndroid` (`web/js/native.js`), which only works while the app

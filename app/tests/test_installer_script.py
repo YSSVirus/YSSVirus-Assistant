@@ -87,8 +87,8 @@ class InstallScript(unittest.TestCase):
         self.assertIn(["wsb", "skip"], self.steps(r.stdout))
         self.assertFalse([c for c in self.calls() if c.startswith("software")], "nothing extra unless it was chosen, and no question about it")
         self.assertTrue(r.stdout.rstrip().endswith("##done"), r.stdout[-300:])
-        prog = self.root / "Programs" / "YSSVirus Assistant"
-        self.assertEqual(json.loads((prog / "app" / "install.json").read_text())["home"], str(self.root / "YSSVirus Assistant"))
+        prog = self.root / "Programs" / "YSSLabs"
+        self.assertEqual(json.loads((prog / "app" / "install.json").read_text())["home"], str(self.root / "YSSLabs"))
         self.assertTrue((prog / "setup" / "setup-gui.ps1").exists(), "Setup must stay in the program to carry on after a restart")
         self.assertIn("where", self.calls())
         self.assertFalse(any(c.startswith("shortcuts") for c in self.calls()), "no icons in test mode")
@@ -136,8 +136,8 @@ class InstallScript(unittest.TestCase):
         self.assertFalse((self.root / "Programs").exists(), "said before anything is installed")
 
     def test_what_is_here_already(self):
-        data = self.root / "YSSVirus Assistant"
-        app = self.root / "Programs" / "YSSVirus Assistant" / "app"
+        data = self.root / "YSSLabs"
+        app = self.root / "Programs" / "YSSLabs" / "app"
         app.mkdir(parents=True)
         (app / "install.json").write_text(json.dumps({"home": str(data)}), encoding="utf-8")
         (data / "data").mkdir(parents=True)
@@ -158,13 +158,13 @@ class InstallScript(unittest.TestCase):
         self.assertEqual(r.returncode, 3010, r.stdout + r.stderr)
         self.assertIn("##restart to finish turning on Windows Sandbox", r.stdout)
         self.assertIn(["wsb", "wait"], self.steps(r.stdout))
-        state = self.root / "YSSVirus Assistant" / ".run" / "setup-resume.json"
+        state = self.root / "YSSLabs" / ".run" / "setup-resume.json"
         self.assertEqual(json.loads(state.read_text())["todo"], {"wsb": True, "open": True})
-        self.assertIn("open YSSVirus Assistant from its icon", r.stdout)
+        self.assertIn("open YSSLabs from its icon", r.stdout)
         self.assertEqual(json.loads(state.read_text())["root"], str(self.root))  # the app passes it on (-Root)
         self.assertTrue(json.loads(state.read_text())["test"])
         # after the restart: the installed copy's own install.ps1 finishes and cleans up
-        installed = self.root / "Programs" / "YSSVirus Assistant" / "setup" / "install.ps1"
+        installed = self.root / "Programs" / "YSSLabs" / "setup" / "install.ps1"
         r2 = powershell("-File", str(installed), "-Resume", "-Gui", env=self.env)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         self.assertIn(["wsb", "ok"], self.steps(r2.stdout))
@@ -179,22 +179,42 @@ class InstallScript(unittest.TestCase):
     def test_resume_from_the_app_leaves_opening_to_it(self):
         r = self.install("-Gui", "-DataMode", "Fresh", "-WindowsSandbox", "Yes", YSS_INSTALL_FAKE_RESTART="1")
         self.assertEqual(r.returncode, 3010, r.stdout + r.stderr)
-        installed = self.root / "Programs" / "YSSVirus Assistant" / "setup" / "install.ps1"
+        installed = self.root / "Programs" / "YSSLabs" / "setup" / "install.ps1"
         r2 = powershell("-File", str(installed), "-Resume", "-Gui", "-NoOpen", env=self.env)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         self.assertIn(["open", "ok"], self.steps(r2.stdout))
 
     def test_a_new_install_drops_an_old_resume_file(self):
-        state = self.root / "YSSVirus Assistant" / ".run" / "setup-resume.json"
+        state = self.root / "YSSLabs" / ".run" / "setup-resume.json"
         state.parent.mkdir(parents=True)
         state.write_text('{"todo": {"wsb": true}}', encoding="utf-8")
         r = self.install("-Gui", "-DataMode", "Fresh", "-Docker", "No", "-WindowsSandbox", "No")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse(state.exists())
 
+    def test_an_install_from_before_the_new_name_stays_where_it_is(self):
+        prog, data = self.root / "Programs" / "YSSVirus Assistant", self.root / "YSSVirus Assistant"
+        (prog / "app").mkdir(parents=True)
+        (prog / "app" / "install.json").write_text(json.dumps({"home": str(data)}), encoding="utf-8")
+        (data / "data").mkdir(parents=True)
+        (data / "config.toml").write_text("# mine\n", encoding="utf-8")
+        info = json.loads(self.install("-Detect").stdout.strip().splitlines()[-1])
+        self.assertEqual((info["prog"], info["data"], info["update"]), (str(prog), str(data), True))
+        r = self.install("-Gui", "-DataMode", "Keep", "-Docker", "No", "-WindowsSandbox", "No")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(json.loads((prog / "app" / "install.json").read_text())["home"], str(data))
+        self.assertTrue((data / "config.toml").exists())
+        self.assertFalse((self.root / "Programs" / "YSSLabs").exists(), "one program, not two")
+
+    def test_data_left_by_an_uninstall_before_the_new_name_is_used_again(self):
+        data = self.root / "YSSVirus Assistant"
+        data.mkdir(parents=True)
+        (data / "config.toml").write_text("# mine\n", encoding="utf-8")
+        self.assertEqual(json.loads(self.install("-Detect").stdout.strip().splitlines()[-1])["data"], str(data))
+
     # ---------------------------------------------------------------- updates (v56)
     def prog(self):
-        return self.root / "Programs" / "YSSVirus Assistant"
+        return self.root / "Programs" / "YSSLabs"
 
     def new_version(self, text):
         src, dst = self.pkg / "payload.zip", self.pkg / "payload2.zip"
@@ -238,14 +258,14 @@ class InstallScript(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertIn("still in use", out)
         self.assertIn(f"process {os.getpid()}", out)  # Restart Manager names this test's own Python
-        self.assertIn("nothing was changed", out)
+        self.assertIn("nothing was changed", " ".join(out.split()))   # PowerShell breaks long lines
         self.assertEqual((self.prog() / "version.txt").read_text().strip(), "test")
         self.assertTrue((self.prog() / "app" / "aictl.py").exists())
         self.assertTrue((self.prog() / "python").exists())
         self.assertFalse(Path(str(self.prog()) + ".new").exists())
 
     def run_state(self, **state):
-        p = self.root / "YSSVirus Assistant" / ".run" / "state.json"
+        p = self.root / "YSSLabs" / ".run" / "state.json"
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(state), encoding="utf-8")
 
@@ -300,7 +320,7 @@ class InstallScript(unittest.TestCase):
         self.assertIs(info["test"], True)
         self.assertIs(info["update"], False)
         self.assertIsNone(info["found"])  # test mode never picks up the real setup
-        self.assertEqual(info["data"], str(self.root / "YSSVirus Assistant"))
+        self.assertEqual(info["data"], str(self.root / "YSSLabs"))
 
     def test_scripts_parse(self):
         for f in ("install.ps1", "setup-gui.ps1", "uninstall.ps1", "build.ps1"):

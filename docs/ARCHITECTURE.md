@@ -120,7 +120,7 @@ Long answers can keep going when you close the page: [`runner.py`](../app/runner
 
 | Folder (normal install) | What's in it |
 |---|---|
-| `%LOCALAPPDATA%\Programs\YSSVirus Assistant` | The program; replaced by updates |
-| `%LOCALAPPDATA%\YSSVirus Assistant` | Your data: `config.toml`, `.env`, `data/`, `engine/`, `models/`, `adapters/` |
+| `%LOCALAPPDATA%\Programs\YSSLabs` | The program; replaced by updates |
+| `%LOCALAPPDATA%\YSSLabs` | Your data: `config.toml`, `.env`, `data/`, `engine/`, `models/`, `adapters/` |
 
 Next: [Dependencies](DEPENDENCIES.md) · [Privacy and security](SECURITY.md) · [For developers](DEVELOPING.md)

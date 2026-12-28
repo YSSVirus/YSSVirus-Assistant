@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-/** Saved AI PCs, the one in use, and finding YSSVirus Assistant servers on the local network. */
+/** Saved AI PCs, the one in use, and finding YSSLabs servers on the local network. */
 final class Servers {
     static final int DEFAULT_PORT = 8080;
 
@@ -96,7 +96,7 @@ final class Servers {
         }
     }
 
-    /** The server's name if `url` answers like a YSSVirus Assistant gateway (/api/status), else null. */
+    /** The server's name if `url` answers like a YSSLabs gateway (/api/status), else null. */
     static String probe(String url, int timeoutMs) {
         HttpURLConnection c = null;
         try {

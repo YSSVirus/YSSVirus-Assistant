@@ -1,4 +1,4 @@
-# Builds "YSSVirus Assistant Setup.exe": one file that installs the app on any Windows 10/11 PC.
+# Builds "YSSLabs Setup.exe": one file that installs the app on any Windows 10/11 PC.
 # Run from anywhere:  powershell -ExecutionPolicy RemoteSigned -File installer\build.ps1   (see installer\README.md)
 #
 # What goes in: the app as committed in git (never your config, .env, chats or models) and the official
@@ -65,7 +65,7 @@ function Set-Signature([string]$path) {
 
 $here = $PSScriptRoot
 $proj = Split-Path -Parent $here
-$name = 'YSSVirus Assistant'
+$name = 'YSSLabs'
 $work = Join-Path $env:TEMP ("yss-installer-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $payload = Join-Path $work 'payload'
 $pkg = Join-Path $work 'pkg'

@@ -259,7 +259,7 @@ async function importTools() {
 }
 
 async function exportTools() {
-  try { download(`yssvirus-tools-${new Date().toISOString().slice(0, 10)}.json`, await ctx.app.api.toolsCustomExport()); }
+  try { download(`ysslabs-tools-${new Date().toISOString().slice(0, 10)}.json`, await ctx.app.api.toolsCustomExport()); }
   catch (x) { toast(x.message, { error: true }); }
 }
 

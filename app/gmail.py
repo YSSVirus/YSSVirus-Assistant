@@ -361,7 +361,7 @@ class Gmail:
                 q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 st = (q.get("state") or [""])[0]
                 ok, msg = gm._finish(st, (q.get("code") or [""])[0], (q.get("error") or [""])[0])
-                body = (f"<!doctype html><meta charset=utf-8><title>YSSVirus Assistant</title>"
+                body = (f"<!doctype html><meta charset=utf-8><title>YSSLabs</title>"
                         f"<p style='font:16px sans-serif;margin:3em'>"
                         f"{'Gmail is connected. ' if ok else 'Gmail was not connected: '}"
                         f"{_esc(msg)} You can close this tab.</p>").encode("utf-8")
@@ -648,7 +648,7 @@ def _http(method: str, url: str, *, token: str = "", form: dict | None = None, b
     parts = urllib.parse.urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in _HOSTS:
         raise GmailError("refusing to contact " + str(parts.hostname))
-    data, hdr = None, {"Accept": "application/json", "User-Agent": "YSSVirus-Assistant"}
+    data, hdr = None, {"Accept": "application/json", "User-Agent": "YSSLabs"}
     if form is not None:
         data = urllib.parse.urlencode(form).encode()
         hdr["Content-Type"] = "application/x-www-form-urlencoded"

@@ -1,4 +1,4 @@
-# YSSVirus Assistant: the full guide
+# YSSLabs: the full guide
 
 > Your own AI assistant that runs entirely on your computer. It's free, works offline and doesn't depend on any service, and you choose its model, personality and fine-tunes.
 
@@ -16,14 +16,14 @@ Training a strong model from scratch would cost millions in GPU time. Instead we
 |---|---|
 | **Default model** | [Qwen4-35B-A3B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) (4-bit, ~36 GB on disk; about 11.5 GB of that is an "engram" lookup table read from the SSD as needed, so RAM use stays around 24 GB). Released December 2026, it replaced Qwen3.6-35B-A3B, which is still in the catalog. On a PC with 46 GB RAM and a GTX 1060 it answered 7/7 test questions in 5 minutes where Qwen3.6 got 4/7 in 26: it thinks far less before answering. The `max` profile runs it at 6-bit (~51 GB on disk). It's a mixture-of-experts model: 35B parameters in total, but only ~3B work on each word. That makes it far smarter than small models while still running at a usable speed on a CPU. |
 | **Engine** | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server`: one process that every front-end shares |
-| **Front-ends** | `web` (the **YSSVirus Assistant** app in your browser), `app` (the same app in its own window), `cli` (terminal chat), `api` (OpenAI-compatible, for other tools). **Only one runs at a time.** Starting another closes the previous one, and the loaded model is reused. |
+| **Front-ends** | `web` (the **YSSLabs** app in your browser), `app` (the same app in its own window), `cli` (terminal chat), `api` (OpenAI-compatible, for other tools). **Only one runs at a time.** Starting another closes the previous one, and the loaded model is reused. |
 | **Anywhere on your network** | Run it on this PC, or on a more powerful machine and connect from this PC or your phone. History can follow you between devices. |
 | **Profiles** | `chat`, `code`, `security`, `max`, `fast`. Each one is a model, a system prompt, settings and optional LoRA fine-tunes, all in [`config.toml`](../app/config.toml) |
 | **Cost / internet** | Free. The internet is needed once, to download the model; after that it runs completely offline. |
 
 ## Install in one double-click
 
-**Windows, the easy way:** run **`YSSVirus Assistant Setup.exe`**. It's one file, the same for every PC, and needs no Python, no administrator rights and nothing else. It installs the app for your Windows user (program in `%LOCALAPPDATA%\Programs\YSSVirus Assistant`, your data in `%LOCALAPPDATA%\YSSVirus Assistant`, so updates never touch your chats or settings), makes the icons and opens the app, whose first screen creates your account. Which PC runs the AI is picked afterwards in the app (below). Running Setup again updates the app. Windows SmartScreen warns once because the file isn't code-signed: *More info → Run anyway*. Uninstall in Apps & features keeps your data. Already using the assistant from this folder? Stop it, run Setup, and paste this folder's path when it asks: settings, chats and accounts are copied over and the models are used where they are. How the exe is built: [installer/README.md](../app/installer/README.md). `ai where` shows where the program and the data are.
+**Windows, the easy way:** run **`YSSLabs Setup.exe`**. It's one file, the same for every PC, and needs no Python, no administrator rights and nothing else. It installs the app for your Windows user (program in `%LOCALAPPDATA%\Programs\YSSLabs`, your data in `%LOCALAPPDATA%\YSSLabs`, so updates never touch your chats or settings), makes the icons and opens the app, whose first screen creates your account. Which PC runs the AI is picked afterwards in the app (below). Running Setup again updates the app. Windows SmartScreen warns once because the file isn't code-signed: *More info → Run anyway*. Uninstall in Apps & features keeps your data. Already using the assistant from this folder? Stop it, run Setup, and paste this folder's path when it asks: settings, chats and accounts are copied over and the models are used where they are. How the exe is built: [installer/README.md](../app/installer/README.md). `ai where` shows where the program and the data are.
 
 **From this folder (Windows):** double-click **`Install.cmd`**. **Linux:** run `./install.sh`.
 
@@ -45,8 +45,8 @@ Then it's just the icons, on the desktop and in the Start menu (right-click → 
 
 | Icon | What it does |
 |---|---|
-| **YSSVirus Assistant** | Starts everything if needed and opens the app. The window appears at once while the model loads. |
-| **Stop YSSVirus Assistant** | Stops the model and server and frees all the memory. When another PC runs the AI, that PC keeps running. |
+| **YSSLabs** | Starts everything if needed and opens the app. The window appears at once while the model loads. |
+| **Stop YSSLabs** | Stops the model and server and frees all the memory. When another PC runs the AI, that PC keeps running. |
 
 If something goes wrong after a double-click, a message box says what, and it's written to `.run/launcher.log`.
 
@@ -116,7 +116,7 @@ On Linux, macOS or WSL, use `./ai.sh` in place of `.\ai.ps1`. With no NVIDIA GPU
 .\ai.ps1 connect <address>|local   # which PC runs the AI; asks for your username and password on that PC
 .\ai.ps1 setup                     # the installer again (what Install.cmd runs)
 .\ai.ps1 engine                    # download the newest ready-made llama.cpp engine (runtime = "native")
-.\ai.ps1 shortcuts                 # desktop icons: "YSSVirus Assistant" (start) and "Stop YSSVirus Assistant"
+.\ai.ps1 shortcuts                 # desktop icons: "YSSLabs" (start) and "Stop YSSLabs"
 .\ai.ps1 bench                     # measure speed
 .\ai.ps1 models / profiles         # what's configured
 .\ai.ps1 pull gpt-oss-20b          # download another model from config.toml
@@ -156,7 +156,7 @@ Settings → Server & sharing, or the menu under the model's name:
 
 ## The web app
 
-`ai start web` (or `app`) opens **YSSVirus Assistant**: a dark, clean chat app with a light theme one click away. It runs from this folder's `web/` and needs no internet: every library and font is included.
+`ai start web` (or `app`) opens **YSSLabs**: a dark, clean chat app with a light theme one click away. It runs from this folder's `web/` and needs no internet: every library and font is included.
 
 - **Chats** are listed in the sidebar by day, with search (Ctrl K), rename, pin, export (Markdown or JSON) and delete with undo.
 - **Answers** render as rich text: tables, lists, links, and code with highlighting, Copy and line wrapping. The model's reasoning shows as a "Thinking" block that folds away once the answer starts.
@@ -515,7 +515,7 @@ client". Nobody else's account is involved:
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), make a project (any name), and under
    *APIs & Services → Library* turn on the **Google Calendar API** (and the **Gmail API** if you also want Gmail:
    one OAuth client serves both).
-2. *APIs & Services → OAuth consent screen*: User type **External**, app name e.g. "YSSVirus Assistant", your own
+2. *APIs & Services → OAuth consent screen*: User type **External**, app name e.g. "YSSLabs", your own
    email. Under *Audience*/*Test users* add your own Google address. Then press **Publish app** ("In production"):
    in *Testing* Google signs you out again every 7 days. You'll see a "Google hasn't verified this app" warning
    when connecting; that is expected for your own private app (Advanced → continue).

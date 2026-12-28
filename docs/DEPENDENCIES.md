@@ -1,6 +1,6 @@
 # Dependencies
 
-Everything YSSVirus Assistant is built on: what it's for, which version, where it comes from, its licence and how the download is checked.
+Everything YSSLabs is built on: what it's for, which version, where it comes from, its licence and how the download is checked.
 
 **The short version:** the program itself is Python with **no pip packages at all**, and a web page with **no npm install and no build step**. One thing is needed to chat: an engine (llama.cpp) with a model. Everything else is optional, is only downloaded after you say yes, and mostly runs inside Docker.
 

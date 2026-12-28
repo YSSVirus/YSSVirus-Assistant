@@ -1,4 +1,4 @@
-; Inno Setup script for "YSSVirus Assistant Setup.exe". build.ps1 makes a copy with the #defines on top
+; Inno Setup script for "YSSLabs Setup.exe". build.ps1 makes a copy with the #defines on top
 ; (AppVersion, Pkg, OutDir, OutName, Icon, GuiArgs) and compiles it with ISCC.exe; don't compile this file alone.
 ;
 ; Inno is only the wrapper, like IExpress was: it unpacks Setup's files (install.ps1, setup-gui.ps1,
@@ -12,11 +12,11 @@ AppId=YSSVirusAssistant
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} ({#AppVersion})
-AppPublisher=YSSVirus
-VersionInfoCompany=YSSVirus
+AppPublisher=YSSLabs
+VersionInfoCompany=YSSLabs
 VersionInfoDescription={#AppName} Setup
 VersionInfoProductName={#AppName}
-VersionInfoCopyright=YSSVirus
+VersionInfoCopyright=YSSLabs
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

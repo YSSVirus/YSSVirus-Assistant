@@ -1,8 +1,8 @@
 @echo off
-rem YSSVirus Assistant installer: double-click this file.
+rem YSSLabs installer: double-click this file.
 rem It installs Python if needed, then asks whether this PC runs the AI or uses the one on another PC.
 setlocal
-title YSSVirus Assistant setup
+title YSSLabs setup
 cd /d "%~dp0"
 call :findpy
 if not defined PY (

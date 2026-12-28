@@ -1,6 +1,6 @@
 {
-  "name": "YSSVirus Assistant",
-  "short_name": "YSSVirus",
+  "name": "YSSLabs",
+  "short_name": "YSSLabs",
   "description": "Your private AI assistant, running on your own hardware.",
   "start_url": "./",
   "scope": "./",

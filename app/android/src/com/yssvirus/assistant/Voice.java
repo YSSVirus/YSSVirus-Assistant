@@ -59,7 +59,7 @@ final class Voice {
                 AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
             if (rec.getState() != AudioRecord.STATE_INITIALIZED) { rec.release(); sink.error("The microphone didn't start."); return; }
         } catch (SecurityException e) {
-            sink.error("The app isn't allowed to use the microphone (Android settings > Apps > YSSVirus Assistant > Permissions).");
+            sink.error("The app isn't allowed to use the microphone (Android settings > Apps > YSSLabs > Permissions).");
             return;
         }
         recording = true;

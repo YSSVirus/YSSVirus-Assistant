@@ -46,7 +46,7 @@ final class Notes {
         return new Notification.Builder(c, CH_WORKING)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("Working on your answer…")
-            .setContentText(title == null || title.isEmpty() ? "YSSVirus Assistant" : title)
+            .setContentText(title == null || title.isEmpty() ? "YSSLabs" : title)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openChat(c, chatId))

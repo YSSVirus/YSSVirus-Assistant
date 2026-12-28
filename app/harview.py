@@ -191,7 +191,7 @@ def pick(entries: list[dict], n) -> dict:
 
 def har(entries: list[dict], version: str = "") -> str:
     """The entries as a HAR file that browsers and other tools open."""
-    return json.dumps({"log": {"version": "1.2", "creator": {"name": "YSSVirus Assistant", "version": "1"},
+    return json.dumps({"log": {"version": "1.2", "creator": {"name": "YSSLabs", "version": "1"},
                                "browser": {"name": "Chromium", "version": version}, "pages": [],
                                "entries": [{k: v for k, v in e.items() if k != "_n"} for e in entries]}}, indent=1, ensure_ascii=False)
 

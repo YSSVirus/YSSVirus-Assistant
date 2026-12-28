@@ -2028,7 +2028,7 @@ def download_file(url: str, path: str, scope: Scope = EVERYWHERE, run_id: str = 
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     opener = urllib.request.build_opener(Hop)
-    req = urllib.request.Request(url, headers={"User-Agent": "YSSVirus-Assistant"})
+    req = urllib.request.Request(url, headers={"User-Agent": "YSSLabs"})
     done, t0 = 0, time.monotonic()
     with _lock:
         _downloads.add(run_id)

@@ -1,4 +1,4 @@
-// YSSVirus Assistant: start-up, status, sidebar, composer, shortcuts. Wires the other modules together.
+// YSSLabs: start-up, status, sidebar, composer, shortcuts. Wires the other modules together.
 import { Api, ApiError } from "./api.js";
 import { DemoApi } from "./demo.js";
 import { openDevice, DeviceStore, ServerStore } from "./store.js";
@@ -106,10 +106,10 @@ function loginStep(step) {
   const lead = {
     setup: "Welcome! Make the account you'll sign in with. On this PC you're signed in automatically; phones and other PCs use this username and password.",
     password: "Sign in with your account. You'll stay signed in on this device for 30 days.",
-    code: "Two-step sign-in is on. Open your authenticator app and type the code it shows for YSSVirus Assistant.",
+    code: "Two-step sign-in is on. Open your authenticator app and type the code it shows for YSSLabs.",
     token: "This server uses a single shared password (AI_TOKEN in its .env file).",
   }[step];
-  $("#login-title").textContent = step === "setup" ? "Set up your account" : "YSSVirus Assistant";
+  $("#login-title").textContent = step === "setup" ? "Set up your account" : "YSSLabs";
   $("#login-lead").textContent = lead;
   $("#login-btn").textContent = step === "setup" ? "Create account" : step === "code" ? "Verify" : "Sign in";
   $("#login-pass").autocomplete = step === "setup" ? "new-password" : "current-password";
@@ -510,7 +510,7 @@ function normalize(c) {
 function setTitle() {
   const t = app.chat.title || (app.chat.messages.length ? fallbackTitle(app.chat) : "New chat");
   $("#chat-title").textContent = t;
-  document.title = app.chat.messages.length ? `${t} · YSSVirus Assistant` : "YSSVirus Assistant";
+  document.title = app.chat.messages.length ? `${t} · YSSLabs` : "YSSLabs";
 }
 
 function openChatObj(c, { focus = true } = {}) {
@@ -775,7 +775,7 @@ app.moveChats = async (target) => {
 app.exportAll = async () => {
   try {
     const all = await app.store.all();
-    download(`yssvirus-chats-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(all, null, 1));
+    download(`ysslabs-chats-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(all, null, 1));
   } catch (e) { toast(`Export failed: ${e.message}`, { error: true }); }
 };
 
@@ -897,7 +897,7 @@ app.setStreaming = (on) => {
   b.setAttribute("aria-label", on ? "Stop" : "Send");
   b.title = on ? "Stop (Esc)" : "Send (Enter)";
   // while an answer works, what you type is a note for it (Steer, Enter) instead of a new message
-  $("#input").placeholder = on ? "Add a note to steer it…" : "Message YSSVirus Assistant…";
+  $("#input").placeholder = on ? "Add a note to steer it…" : "Message YSSLabs…";
   updateSendState();
   drawPlanBar();
 };

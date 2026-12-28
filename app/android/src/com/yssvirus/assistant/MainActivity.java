@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " YSSVirusAssistantApp/0.2.5");
+        s.setUserAgentString(s.getUserAgentString() + " YSSVirusAssistantApp/0.2.6");
         web.addJavascriptInterface(new Bridge(), "YSSAndroid");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
             if (res.length > 0 && res[0] == 0 && hf != null) voice().start(hf, streamAfterGrant);
             else voice().cancel();
             if (res.length == 0 || res[0] != 0)
-                toPage("onNativeError(" + org.json.JSONObject.quote("The app needs the microphone to hear you. Allow it in Android settings > Apps > YSSVirus Assistant > Permissions.") + ")");
+                toPage("onNativeError(" + org.json.JSONObject.quote("The app needs the microphone to hear you. Allow it in Android settings > Apps > YSSLabs > Permissions.") + ")");
             return;
         }
         super.onRequestPermissionsResult(req, perms, res);

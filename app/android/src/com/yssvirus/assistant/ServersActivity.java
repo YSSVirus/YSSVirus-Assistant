@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pick the AI PC: saved servers, "Scan my network" (finds YSSVirus Assistant on this Wi-Fi), or an address.
+ * Pick the AI PC: saved servers, "Scan my network" (finds YSSLabs on this Wi-Fi), or an address.
  * Opens straight into the last server unless it was asked to show the list (EXTRA_PICK).
  */
 public class ServersActivity extends Activity {
@@ -71,7 +71,7 @@ public class ServersActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(24));
 
-        TextView title = text("YSSVirus Assistant", 24, true);
+        TextView title = text("YSSLabs", 24, true);
         title.setTextColor(GREEN);
         root.addView(title);
         root.addView(text("Choose the PC that runs your AI. The phone needs to be on the same network (Wi-Fi) as that PC.", 15, false));
@@ -168,7 +168,7 @@ public class ServersActivity extends Activity {
         drawFound();
         scanBtn.setEnabled(false);
         scanBar.setVisibility(View.VISIBLE);
-        scanStatus.setText("Looking for YSSVirus Assistant on this network (port " + Servers.DEFAULT_PORT + ")…");
+        scanStatus.setText("Looking for YSSLabs on this network (port " + Servers.DEFAULT_PORT + ")…");
         new Thread(() -> {
             if (Servers.localHosts(this).isEmpty()) {
                 ui.post(() -> done("This phone isn't on a Wi-Fi network right now. Connect to the same Wi-Fi as the AI PC."));
@@ -198,7 +198,7 @@ public class ServersActivity extends Activity {
                 if (name == null) {
                     new AlertDialog.Builder(this)
                         .setTitle("No answer from " + url)
-                        .setMessage("YSSVirus Assistant didn't answer there. Check the address, that the PC is on and that sharing is on. Save it anyway?")
+                        .setMessage("YSSLabs didn't answer there. Check the address, that the PC is on and that sharing is on. Save it anyway?")
                         .setPositiveButton("Save anyway", (d, w) -> { servers.add(new Servers.Server(url, "")); open(url); })
                         .setNegativeButton("Cancel", null).show();
                     scanStatus.setText("");

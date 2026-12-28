@@ -1,9 +1,9 @@
-# YSSVirus Assistant configuration: the one file you edit to change the model and its behaviour.
+# YSSLabs configuration: the one file you edit to change the model and its behaviour.
 # After editing, run `ai start ...` again: the engine reloads only if its model or LoRA settings changed.
 
 [server]
 # The gateway: the web app, the API and the chat history all come from here.
-name = "YSSVirus Assistant"
+name = "YSSLabs"
 host = "127.0.0.1"        # this computer only. "0.0.0.0" = reachable from your phone/other PCs on the LAN
                           # (then a password is required: AI_TOKEN in .env). `ai share on|off` or the app's
                           # Settings → Server switches this for you. Never expose it to the internet.

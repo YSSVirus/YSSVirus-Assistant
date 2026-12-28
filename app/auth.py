@@ -1,4 +1,4 @@
-"""Accounts for YSSVirus Assistant: users, passwords, two-step codes, sessions and sign-in tokens.
+"""Accounts for YSSLabs: users, passwords, two-step codes, sessions and sign-in tokens.
 
 Standard library only (like aictl.py and gateway.py). Everything lives in two private files in the
 data folder:
@@ -110,7 +110,7 @@ def new_recovery_codes(n: int = 8) -> list[str]:
 class Accounts:
     """Users, API tokens and sessions, kept in data_dir. Thread-safe within one process."""
 
-    def __init__(self, data_dir: Path, issuer: str = "YSSVirus Assistant"):
+    def __init__(self, data_dir: Path, issuer: str = "YSSLabs"):
         self.dir = Path(data_dir)
         self.users_file = self.dir / "users.json"
         self.sessions_file = self.dir / "sessions.json"

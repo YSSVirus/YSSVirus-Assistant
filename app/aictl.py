@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""aictl: run YSSVirus Assistant, a local, configurable AI model.
+"""aictl: run YSSLabs, a local, configurable AI model.
 
 One engine (llama.cpp llama-server) sits behind one gateway (gateway.py), which serves the
 web app, the API and the chat history. Front-ends (cli, web, app) run one at a time; the
@@ -107,6 +107,10 @@ def seed_home() -> None:
         shutil.copy2(ROOT / "config.toml", CONFIG)
 
 
+NAME = "YSSLabs"
+OLD_NAME = "YSSVirus Assistant"   # what the app was called up to v84: still in people's settings files, icons and folders
+
+
 def load_config(path: Path | None = None) -> dict:
     if path is None:
         seed_home()
@@ -125,7 +129,9 @@ def load_config(path: Path | None = None) -> dict:
                  "adapters_dir": "adapters", "default_profile": "chat", "threads": 0, "server_binary": "",
                  "vision_on_gpu": False, "idle_unload_minutes": 0}.items():
         eng.setdefault(k, v)
-    for k, v in {"name": "YSSVirus Assistant", "data_dir": "data", "history": True, "require_token": "auto",
+    if srv.get("name") == OLD_NAME:
+        srv["name"] = NAME   # the settings file itself stays as it is
+    for k, v in {"name": NAME, "data_dir": "data", "history": True, "require_token": "auto",
                  "auth": "accounts", "trust_this_pc": True, "max_upload_mb": 25, "cors_origins": []}.items():
         srv.setdefault(k, v)
     cfg.setdefault("client", {}).setdefault("server", "local")
@@ -375,7 +381,7 @@ def accounts(cfg: dict):
     """The user store (auth.py) in the server's data folder."""
     qr_module()  # puts ROOT on sys.path
     import auth
-    return auth.Accounts(dir_of(cfg, "data_dir", "server"), issuer=cfg["server"].get("name", "YSSVirus Assistant"))
+    return auth.Accounts(dir_of(cfg, "data_dir", "server"), issuer=cfg["server"].get("name", "YSSLabs"))
 
 
 def share_token(cfg: dict, label: str) -> str:
@@ -1754,10 +1760,11 @@ def shortcut_targets() -> tuple[str, str]:
 
 
 def cmd_shortcuts(cfg: dict) -> list[Path]:
-    """Desktop shortcuts: "YSSVirus Assistant" (start the app) and "Stop YSSVirus Assistant"."""
-    name = cfg["server"].get("name", "YSSVirus Assistant")
+    """Desktop shortcuts: "YSSLabs" (start the app) and "Stop YSSLabs"."""
+    name = cfg["server"].get("name", "YSSLabs")
     py, script = shortcut_targets()
     made: list[Path] = []
+    # The ids stay as they were, so a Linux update replaces its old icons instead of adding new ones.
     pairs = [(name, "--gui start app", "yssvirus-assistant"), (f"Stop {name}", "--gui stop", "yssvirus-assistant-stop")]
     if IS_WIN:
         RUN.mkdir(parents=True, exist_ok=True)
@@ -1773,6 +1780,10 @@ def cmd_shortcuts(cfg: dict) -> list[Path]:
                        f"$l.Arguments = '\"{q(script)}\" {args}'", f"$l.WorkingDirectory = '{q(ROOT)}'",
                        f"$l.IconLocation = '{q(ico)}'", "$l.Save()",
                        "Write-Output (Join-Path $d '" + q(label) + ".lnk')"]
+            if name != OLD_NAME:   # the icons from before the app got its new name, when they are this app's
+                for label in (OLD_NAME, f"Stop {OLD_NAME}"):
+                    ps += [f"$o = Join-Path $d '{q(label)}.lnk'",
+                           "if ((Test-Path $o) -and $s.CreateShortcut($o).Arguments -like '*aictl.py*') { Remove-Item $o }"]
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "; ".join(ps)],
                            capture_output=True, text=True)
         if r.returncode != 0:
@@ -2268,7 +2279,7 @@ def cmd_setup(cfg: dict, role: str | None = None, link: str | None = None, share
     Asks only what wasn't given on the command line: `ai setup --server --no-start`,
     `ai setup --client LINK` and `ai setup --no-pull --no-start` run without questions.
     """
-    name = cfg["server"].get("name", "YSSVirus Assistant")
+    name = cfg["server"].get("name", "YSSLabs")
     print(f"\n{BOLD}{name} setup{RESET}\n")
     if role == "client":
         cfg = cmd_connect(cfg, link or "")
@@ -2316,7 +2327,7 @@ def cmd_import(cfg: dict, folder: str) -> dict:
     stay where they are (no copy of tens of GB): the settings point at them."""
     src = Path(folder).expanduser().resolve()
     if not (src / "config.toml").exists():
-        raise AiError(f"no config.toml in {src}: that isn't a YSSVirus Assistant folder")
+        raise AiError(f"no config.toml in {src}: that isn't a YSSLabs folder")
     if src == HOME.resolve():
         raise AiError("that's this PC's own folder already")
     with open(src / "config.toml", "rb") as f:
@@ -2360,7 +2371,7 @@ def report_gui_error(msg: str) -> None:
             f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
     except OSError:
         pass
-    title = "YSSVirus Assistant"
+    title = "YSSLabs"
     try:
         if IS_WIN:
             import ctypes
@@ -3709,7 +3720,7 @@ def parse_days(v: str | None) -> float | None:
 
 def main(argv: list[str] | None = None) -> int:
     utf8_console()
-    ap = argparse.ArgumentParser(prog="ai", description="Run YSSVirus Assistant, your local AI model.")
+    ap = argparse.ArgumentParser(prog="ai", description="Run YSSLabs, your local AI model.")
     ap.add_argument("--gui", action="store_true", help=argparse.SUPPRESS)  # started from a desktop icon
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("start", help="start a front-end (and the server if needed)")

@@ -1,6 +1,6 @@
 # Building the Windows installer
 
-`build.ps1` makes **`YSSVirus Assistant Setup.exe`**: one file that installs the app on any Windows 10/11 PC, for the current user, without administrator rights. Every PC gets the same file. Whether a PC runs the AI or uses another PC's is chosen afterwards in the app (Settings → Server → *AI runs on*).
+`build.ps1` makes **`YSSLabs Setup.exe`**: one file that installs the app on any Windows 10/11 PC, for the current user, without administrator rights. Every PC gets the same file. Whether a PC runs the AI or uses another PC's is chosen afterwards in the app (Settings → Server → *AI runs on*).
 
 ```powershell
 powershell -ExecutionPolicy RemoteSigned -File installer\build.ps1
@@ -23,11 +23,11 @@ The Setup window asks everything up front, on two pages: **your data folder** (k
 `install.ps1` still works on its own in a console (it asks there), and takes the answers as options: `-DataMode Keep|Copy|Fresh`, `-Import <folder>`, `-Docker Yes|No`, `-Software browser,node,cad,ghidra,listen,speak,media` (or `None`), `-WindowsSandbox Yes|No`, `-NoShortcuts`, `-NoOpen`, `-Detect` (prints what it finds as JSON, changes nothing).
 
 1. Stops a running copy of the installed app (an update replaces its files).
-2. Unpacks the program to `%LOCALAPPDATA%\Programs\YSSVirus Assistant` (replacing the old program files only).
+2. Unpacks the program to `%LOCALAPPDATA%\Programs\YSSLabs` (replacing the old program files only).
 3. Picks **your data folder** (settings, `.env`, chats, accounts, logs, engine and models) and writes it into `app\install.json`. Updates and the uninstaller never touch that folder.
    - **An update** keeps whatever folder the installed program already uses, so a data folder you moved or kept elsewhere stays in use.
-   - **A first install** looks for the setup you use now: a running assistant, the desktop icon's target, or an earlier data folder. If it finds one, you choose **[K] keep using it where it is** (the default: nothing copied, it's stopped and restarted from the installed program, and the engine and models keep their paths), **[C] copy** its settings, chats and accounts into `%LOCALAPPDATA%\YSSVirus Assistant` (`ai import`; the old folder keeps working), or **[N] start fresh** there.
-   - Nothing found: `%LOCALAPPDATA%\YSSVirus Assistant`.
+   - **A first install** looks for the setup you use now: a running assistant, the desktop icon's target, or an earlier data folder. If it finds one, you choose **[K] keep using it where it is** (the default: nothing copied, it's stopped and restarted from the installed program, and the engine and models keep their paths), **[C] copy** its settings, chats and accounts into `%LOCALAPPDATA%\YSSLabs` (`ai import`; the old folder keeps working), or **[N] start fresh** there.
+   - Nothing found: `%LOCALAPPDATA%\YSSLabs`.
 4. **Docker**, for the Linux sandbox and the isolated web browser (`ai docker setup`):
    - Already installed (per-user or for all users, wherever it is): used where it is, started if it isn't running.
    - Not installed: downloads Docker Desktop's official installer, checks it's validly signed by Docker Inc, and installs it **for your Windows user** (`install --user`, no administrator rights). If Windows' WSL 2 isn't set up yet, Windows asks once to allow that (one administrator prompt) and may need a restart: Setup then finishes Docker after the restart (below).
@@ -79,6 +79,6 @@ signs `install.ps1`, `setup-gui.ps1`, `uninstall.ps1` (inside the program too) a
 powershell -ExecutionPolicy RemoteSigned -File installer\build.ps1 -Out C:\temp\build -TestRoot C:\temp\sandbox
 ```
 
-makes `YSSVirus Assistant Setup (test).exe`. It can only install under `-TestRoot` (the path is written into the exe), and in test mode: no icons, no Apps & features entry, no Docker or Windows Sandbox changes, nothing opened (*Restart now* only says it would restart). To try the restart path, set `YSS_INSTALL_FAKE_RESTART=1` before starting the test exe from the same shell (Windows Sandbox then pretends to need a restart). `YSS_INSTALL_SLOW=<ms>` waits before each step so the progress page can be watched. To try carrying on after the restart, run `...\sandbox\Programs\YSSVirus Assistant\setup\setup-gui.ps1 -Resume -Root <TestRoot> -Test` (what the app's icon runs). `tests/test_installer_script.py` runs `install.ps1` the same way, including the restart and resume. Then point the sandbox's `config.toml` at free ports and run `...\sandbox\Programs\YSSVirus Assistant\python\python.exe ...\app\aictl.py serve`.
+makes `YSSLabs Setup (test).exe`. It can only install under `-TestRoot` (the path is written into the exe), and in test mode: no icons, no Apps & features entry, no Docker or Windows Sandbox changes, nothing opened (*Restart now* only says it would restart). To try the restart path, set `YSS_INSTALL_FAKE_RESTART=1` before starting the test exe from the same shell (Windows Sandbox then pretends to need a restart). `YSS_INSTALL_SLOW=<ms>` waits before each step so the progress page can be watched. To try carrying on after the restart, run `...\sandbox\Programs\YSSLabs\setup\setup-gui.ps1 -Resume -Root <TestRoot> -Test` (what the app's icon runs). `tests/test_installer_script.py` runs `install.ps1` the same way, including the restart and resume. Then point the sandbox's `config.toml` at free ports and run `...\sandbox\Programs\YSSLabs\python\python.exe ...\app\aictl.py serve`.
 
 Don't test with environment variables set in one shell and the exe started from another: they don't carry over, and the exe installs for real.

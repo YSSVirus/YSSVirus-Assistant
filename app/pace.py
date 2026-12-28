@@ -253,7 +253,7 @@ def windows_version() -> str:
 
 
 def report(rows: list[tuple[str, object]], trouble: list[str]) -> str:
-    out = ["YSSVirus Assistant, about this PC"]
+    out = ["YSSLabs, about this PC"]
     out += [f"{k}: {v}" for k, v in rows if v not in (None, "", [])]
     out += ["", "Last trouble in the engine's log:", *trouble] if trouble else ["", "No trouble in the engine's log."]
     return scrub("\n".join(out))

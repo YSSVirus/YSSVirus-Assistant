@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YSSVirus Assistant for Android: the same web app as on the PC, plus a server picker and notifications.
+<!-- YSSLabs for Android: the same web app as on the PC, plus a server picker and notifications.
      Built without Gradle by build.ps1 (javac + d8 + aapt2 + apksigner). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.yssvirus.assistant"
-    android:versionCode="8"
-    android:versionName="0.2.5">
+    android:versionCode="9"
+    android:versionName="0.2.6">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
 

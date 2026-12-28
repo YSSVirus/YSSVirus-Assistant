@@ -1,8 +1,8 @@
-﻿# Uninstalls YSSVirus Assistant (Apps & features → Uninstall). Removes the program, its icons and its
+﻿# Uninstalls YSSLabs (Apps & features → Uninstall). Removes the program, its icons and its
 # Apps & features entry. Your data (settings, chats, accounts, logs, engine, models) is kept: the
 # folder is shown at the end, so you can delete it yourself if you really want to.
 $ErrorActionPreference = 'Continue'
-$name = 'YSSVirus Assistant'
+$name = 'YSSLabs'
 $prog = Split-Path -Parent $MyInvocation.MyCommand.Path
 $py = Join-Path $prog 'python\python.exe'
 $ai = Join-Path $prog 'app\aictl.py'
@@ -15,7 +15,7 @@ if ($ok -ne 'OK') { exit 1 }
 & $py $ai stop *> $null
 foreach ($folder in 'Desktop', 'Programs') {
   $d = [Environment]::GetFolderPath($folder)
-  foreach ($lnk in "$name.lnk", "Stop $name.lnk") { Remove-Item (Join-Path $d $lnk) -ErrorAction SilentlyContinue }
+  foreach ($lnk in "$name.lnk", "Stop $name.lnk", 'YSSVirus Assistant.lnk', 'Stop YSSVirus Assistant.lnk') { Remove-Item (Join-Path $d $lnk) -ErrorAction SilentlyContinue }
 }
 Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\YSSVirusAssistant' -Recurse -ErrorAction SilentlyContinue
 # a Setup still waiting for a restart has nothing left to finish

@@ -1,9 +1,9 @@
-﻿# Installs (or updates) YSSVirus Assistant for this Windows user. Run by the Setup window (setup-gui.ps1)
-# from "YSSVirus Assistant Setup.exe", or on its own in a console (then it asks its questions there).
+﻿# Installs (or updates) YSSLabs for this Windows user. Run by the Setup window (setup-gui.ps1)
+# from "YSSLabs Setup.exe", or on its own in a console (then it asks its questions there).
 #
-#   Program:  %LOCALAPPDATA%\Programs\YSSVirus Assistant   (replaced on every update)
+#   Program:  %LOCALAPPDATA%\Programs\YSSLabs   (replaced on every update)
 #   Your data: where it already is (an earlier install's data folder, or the folder you run the assistant
-#              from now: kept in place, nothing copied), else %LOCALAPPDATA%\YSSVirus Assistant.
+#              from now: kept in place, nothing copied), else %LOCALAPPDATA%\YSSLabs.
 #              Settings, chats, accounts, logs, engine, models; never touched by an update or the uninstaller.
 # No administrator rights needed for the assistant. Which PC runs the AI is chosen later in the app.
 # Docker (for the Linux sandbox and the isolated web browser) is used where it's installed, or installed
@@ -64,7 +64,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 $env:PYTHONUNBUFFERED = '1'  # so the window shows Python's output as it happens
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$name = 'YSSVirus Assistant'
+$name = 'YSSLabs'
 if ($Root) { $env:YSS_INSTALL_ROOT = $Root }
 if ($Test) { $env:YSS_INSTALL_TEST = '1' }
 $root = $env:YSS_INSTALL_ROOT
@@ -74,6 +74,12 @@ if ($root) {
 } else {
   $prog = Join-Path $env:LOCALAPPDATA "Programs\$name"; $data = Join-Path $env:LOCALAPPDATA $name
 }
+# Up to v84 the app was called YSSVirus Assistant. What is already in folders with that name stays there: an update must
+# find the program and your data, and icons and pinned shortcuts keep working.
+$oldName = 'YSSVirus Assistant'
+$oldProg = Join-Path (Split-Path $prog) $oldName; $oldData = Join-Path (Split-Path $data) $oldName
+if (-not (Test-Path (Join-Path $prog 'app')) -and (Test-Path (Join-Path $oldProg 'app\install.json'))) { $prog = $oldProg }
+if (-not (Test-Path (Join-Path $data 'config.toml')) -and (Test-Path (Join-Path $oldData 'config.toml'))) { $data = $oldData }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Work from the temp folder, never from inside the program: a current folder is an open handle on it (v56).
 Set-Location -LiteralPath ([IO.Path]::GetTempPath())
@@ -102,8 +108,9 @@ function Find-Setup {
   foreach ($p in $procs) {
     if ($p.CommandLine -match $pathRe) { $seen += $Matches[1] }
   }
-  $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
-  if (Test-Path $lnk) {
+  foreach ($n in $name, $oldName) {
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "$n.lnk"
+    if (-not (Test-Path $lnk)) { continue }
     try {
       $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
       if ("$($s.TargetPath) $($s.Arguments)" -match $pathRe) { $seen += $Matches[1] }
@@ -490,7 +497,7 @@ $old = "$prog.old"
 foreach ($d in $stage, $old) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
 New-Item -ItemType Directory -Force (Split-Path $prog) | Out-Null
 $zip = Join-Path $here 'payload.zip'
-if (-not (Test-Path $zip)) { throw "payload.zip isn't next to install.ps1 ($here). Run YSSVirus Assistant Setup.exe, made by build.ps1." }
+if (-not (Test-Path $zip)) { throw "payload.zip isn't next to install.ps1 ($here). Run YSSLabs Setup.exe, made by build.ps1." }
 [IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
 Install-Program
 if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
@@ -511,7 +518,7 @@ if ($inPlace) {
 if (-not (Test-Path (Join-Path $data 'config.toml'))) {
   if (-not $Import -and -not $isTest -and -not $Gui -and $DataMode -eq 'Ask') {
     Write-Host ""
-    Write-Host "Have you used YSSVirus Assistant from a folder before (a download or a git checkout)?"
+    Write-Host "Have you used YSSLabs from a folder before (a download or a git checkout)?"
     Write-Host "Its settings, chats and accounts can be copied over (the old folder keeps working;"
     Write-Host "models and the engine are used from where they are, nothing big is copied)."
     $Import = Read-Host "Paste that folder's path, or just press Enter to start fresh"
@@ -547,7 +554,7 @@ if ($isTest) {
   $version = (Get-Content (Join-Path $prog 'version.txt') -ErrorAction SilentlyContinue | Select-Object -First 1)
   $icon = Join-Path $data '.run\app.ico'
   $props = @{
-    DisplayName = $name; DisplayVersion = "$version"; Publisher = 'YSSVirus'; InstallLocation = $prog
+    DisplayName = $name; DisplayVersion = "$version"; Publisher = 'YSSLabs'; InstallLocation = $prog
     UninstallString = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy RemoteSigned -File `"$prog\uninstall.ps1`""
     DisplayIcon = $(if (Test-Path $icon) { $icon } else { $pyw })
   }

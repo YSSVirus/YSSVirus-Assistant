@@ -1,4 +1,4 @@
-"""Gateway for YSSVirus Assistant: the one server every front-end talks to.
+"""Gateway for YSSLabs: the one server every front-end talks to.
 
   /                 the web app (web/)
   /v1/*, /completion, /props, /lora-adapters, /slots, /health
@@ -149,7 +149,7 @@ class Gateway:
         self.mode = ctl.auth_mode(cfg)
         self.auth_required = self.mode == "accounts" or ctl.token_required(cfg)
         self.trust_local = bool(srv.get("trust_this_pc", True))
-        self.accounts = auth.Accounts(ctl.dir_of(cfg, "data_dir", "server"), issuer=srv.get("name", "YSSVirus Assistant"))
+        self.accounts = auth.Accounts(ctl.dir_of(cfg, "data_dir", "server"), issuer=srv.get("name", "YSSLabs"))
         self.default_account()
         self.data_dir = ctl.dir_of(cfg, "data_dir", "server")
         self.tools_on = bool(srv.get("tools", True))
@@ -1280,7 +1280,7 @@ class Gateway:
 
     def status(self, who: dict | None, key: str = "", switch_id: str = "") -> dict:
         ok = who is not None and who.get("via") != "setup"
-        base = {"name": self.cfg["server"].get("name", "YSSVirus Assistant"), "version": self.ctl.VERSION, "app": self.app_build,
+        base = {"name": self.cfg["server"].get("name", "YSSLabs"), "version": self.ctl.VERSION, "app": self.app_build,
                 "host": self.ctl.platform.node(),  # the PC's name, so other PCs can list it when it's shared
                 "auth": {"required": self.auth_required, "ok": ok, "mode": self.mode,
                          "setup": bool(who and who.get("via") == "setup"),
@@ -3855,7 +3855,7 @@ def make_handler(gw: Gateway):
                 lines = [json.dumps(e, ensure_ascii=False) for e in gw.chat_log.entries(user, q("chat") or None)]
                 body = ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8")
                 return self.send_bytes(200, body, "application/x-ndjson", {
-                    "Content-Disposition": f'attachment; filename="yssvirus-conversation-log-{time.strftime("%Y%m%d")}.jsonl"',
+                    "Content-Disposition": f'attachment; filename="ysslabs-conversation-log-{time.strftime("%Y%m%d")}.jsonl"',
                     "Cache-Control": "no-store"})
             if path == "/api/logs/settings" and m == "POST":
                 data, good = self.read_json()
@@ -4030,7 +4030,7 @@ def make_handler(gw: Gateway):
                 if (query.get("export") or [""])[0] == "1":
                     body = json.dumps(custom_tools.export(gw.data_dir), indent=2, ensure_ascii=False).encode("utf-8")
                     return self.send_bytes(200, body, "application/json", {
-                        "Content-Disposition": f'attachment; filename="yssvirus-tools-{time.strftime("%Y%m%d")}.json"',
+                        "Content-Disposition": f'attachment; filename="ysslabs-tools-{time.strftime("%Y%m%d")}.json"',
                         "Cache-Control": "no-store"})
                 return self.send_json(200, gw.tools_page(me, local))
             if m != "POST":
@@ -4479,7 +4479,7 @@ def make_handler(gw: Gateway):
                     except (OSError, ValueError):
                         pass
                 return self.send_json(200, chats, {
-                    "Content-Disposition": f'attachment; filename="yssvirus-chats-{time.strftime("%Y%m%d")}.json"'})
+                    "Content-Disposition": f'attachment; filename="ysslabs-chats-{time.strftime("%Y%m%d")}.json"'})
             if path == "/api/chats/import" and m == "POST":
                 data, good = self.read_json()
                 if not good:

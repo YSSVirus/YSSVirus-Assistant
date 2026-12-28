@@ -12,7 +12,7 @@ What stays on your PC, what goes online and when, what the assistant may do, and
 
 ## Where your data is
 
-Chats, settings, accounts, logs and models are kept in one data folder on the PC that runs the app: `%LOCALAPPDATA%\YSSVirus Assistant` after a normal install. Updating or uninstalling the program doesn't touch it. `ai where` shows the exact place.
+Chats, settings, accounts, logs and models are kept in one data folder on the PC that runs the app: `%LOCALAPPDATA%\YSSLabs` after a normal install. Updating or uninstalling the program doesn't touch it. `ai where` shows the exact place.
 
 There is no telemetry, no advertising and no account with this project. Chats are ordinary files and aren't encrypted, so anyone who can use your Windows account can read them.
 
@@ -70,7 +70,7 @@ At first only the PC itself can reach the app. When you turn on sharing, others 
 - **The exe isn't code-signed.** Compare it with [`SHA256SUMS.txt`](../download/SHA256SUMS.txt):
 
   ```powershell
-  Get-FileHash .\YSSVirus-Assistant-Setup-v84.exe
+  Get-FileHash .\YSSLabs-Setup-v84.exe
   ```
 
 - **No outside security audit.** One person made this, mostly with code written by an AI, and tests it with the [automated tests](DEVELOPING.md#tests).
