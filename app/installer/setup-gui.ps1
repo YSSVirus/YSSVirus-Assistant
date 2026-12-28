@@ -214,8 +214,28 @@ function Update-Groups {
   $mb = 0
   if ($chkDocker.Checked -and -not $info.docker) { $mb += 600 }
   foreach ($id in @($extras.Keys)) { if (Test-Chosen $id) { $mb += $extras[$id].mb } }
+  if ($chkAll) { $chkAll.Checked = Test-AllChosen }
   $sumLbl.Text = if ($mb) { "To download: about $(if ($mb -ge 1000) { "$([Math]::Round($mb / 1000, 1)) GB" } else { "$mb MB" })" } else { 'Nothing extra to download' }
   $script:updating = $false
+}
+function Test-CanPick($e) { -not $e.here -and -not $e.blocked }
+function Test-WsbCanPick { -not $info.wsb_on -and -not $info.home_edition }
+function Test-AllChosen {
+  # true when every tool this PC can take is ticked (and Docker, which most of them need)
+  if (-not $chkDocker.Checked) { return $false }
+  foreach ($e in @($extras.Values)) { if ((Test-CanPick $e) -and -not $e.check.Checked) { return $false } }
+  if ((Test-WsbCanPick) -and -not $chkWsb.Checked) { return $false }
+  $true
+}
+function Set-All([bool]$on) {
+  # Select all: every extra tool this PC can take, with Docker; clearing it leaves out all that aren't installed yet
+  if ($script:updating) { return }
+  if ($on -and -not $chkDocker.Checked) { $chkDocker.Checked = $true }   # Update-Groups then makes the Docker tools choosable
+  $script:updating = $true
+  foreach ($e in @($extras.Values)) { if (Test-CanPick $e) { $e.check.Checked = $on } }
+  if (Test-WsbCanPick) { $chkWsb.Checked = $on }
+  $script:updating = $false
+  Update-Groups
 }
 
 $WIN = 'Windows scripts'
@@ -228,6 +248,10 @@ Add-Row (New-Label $(if ($info.docker) { "Keeps what the assistant tries out in 
 $flow.Controls[1].Margin = New-Object Windows.Forms.Padding(22, 0, 0, 10)
 Add-Row (New-Label 'Extra tools: open a group to choose' $Fnt.bold $Pal.ink) 0 2
 Add-Row (New-Label 'You can add or leave out any of them later in the app: Settings, Software library.' $Fnt.small $Pal.muted) 0 6
+$chkAll = New-Check 'Select all extra tools (everything this PC can take)' 0 $false
+$chkAll.Font = $Fnt.bold
+$chkAll.Add_CheckedChanged({ Set-All $chkAll.Checked })
+Add-Row $chkAll 0 6
 $sumLbl = New-Label '' $Fnt.small $Pal.accent
 
 Add-Group 'Web and apps'
@@ -243,7 +267,7 @@ Add-Group 'Model comparison'
 Add-Extra 'media' 'Model comparison' 'Video tools' 90 'For comparing AI models with tests that make videos, sound and 3D models.'
 Add-Group 'Training'
 Add-Extra 'train_fast' 'Training' 'Training: Fast' 2600 $(if ($info.train_why) { "Doesn't fit this PC: $($info.train_why)" } else { 'Trains your own models on the graphics card. The PyTorch build that fits this card is picked for you. Needs no Docker.' })
-if ($info.train_why -and -not $extras.train_fast.here) { $extras.train_fast.check.Checked = $false; Set-Can $extras.train_fast.check $false }
+if ($info.train_why -and -not $extras.train_fast.here) { $extras.train_fast.check.Checked = $false; Set-Can $extras.train_fast.check $false; $extras.train_fast.blocked = $true }
 Add-Extra 'train_simple' 'Training' 'Training: Simple' 140 'Trains your own models on the processor: any PC, slower, good for tiny models. Needs no Docker. One of the two is enough.'
 Add-Group $WIN
 $chkWsb = New-Check 'Windows Sandbox (part of Windows)' 0 $false
@@ -266,7 +290,7 @@ $grpRestart = New-Object Windows.Forms.Panel
 $grpRestart.Size = New-Object Drawing.Size(668, 82)
 $grpRestart.Controls.AddRange(@($rbAuto, $rbAsk, $rbLater))   # own group: one choice
 Add-Row $grpRestart
-foreach ($c in $chkDocker, $chkIcons, $chkOpen) { $c.Width = 668 }
+foreach ($c in $chkDocker, $chkAll, $chkIcons, $chkOpen) { $c.Width = 668 }
 Update-Groups
 $body.Controls.Add($pOpt)
 

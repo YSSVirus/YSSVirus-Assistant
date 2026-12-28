@@ -136,7 +136,7 @@ These sizes are worked out from what each model needs plus about 5 GB for Window
    ```
 
 3. Run it. Windows warns once because the file isn't code-signed: *More info → Run anyway*. The app itself needs no administrator rights. Turning on WSL 2 for Docker asks for them once.
-4. Tick the extra tools you want, or none. You can add them later as well.
+4. Tick the extra tools you want, all of them with *Select all*, or none. You can add them later as well.
 5. Open the app, make your account and let it pick a model that fits your PC.
 
 **Android:** copy the [apk](download/YSSLabs-0.2.6.apk) to your phone, open it and pick your PC. It uses your PC's AI over your own Wi-Fi, once sharing is on ([details](app/android/README.md)).
@@ -322,7 +322,7 @@ What *Train a model* does, start to finish. A model made like this is small (abo
    | Small | about 6.5 million | 6 | 256 | 8 (4) | 512 | 4,096 |
    | Medium | about 30 million | 8 | 512 | 8 (4) | 512 | 8,192 |
 
-5. **Training.** AdamW with warm-up and a cosine schedule, gradient clipping, and 5% of the text kept apart to measure the *checking loss* on text it never trains on. It saves a checkpoint every few minutes and when stopped, so it can carry on later. With Fast, the chat model is unloaded while it trains and loaded again after; it never starts during an answer or a Lab run.
+5. **Training.** AdamW with warm-up and a cosine schedule, gradient clipping, and 5% of the text kept apart to measure the *checking loss* on text it never trains on. It saves a checkpoint every few minutes and when stopped, so it can carry on later. If the checking loss climbs well above its best, the page says the model is learning the text by heart, and how many times it has read it. With Fast, the chat model is unloaded while it trains and loaded again after; it never starts during an answer or a Lab run.
 6. **A model the engine runs.** At the end the trainer writes a GGUF file itself ([`ggufwrite.py`](app/ggufwrite.py)): the weights, the word pieces and a chat template. *Use in chats* copies it to `models/trained__<name>/` and adds a model and a profile, so it appears in the model menu like any other.
 7. **Checked against the real engine.** The tests build a small random model this way and load it in llama.cpp: the engine cuts text into the same pieces and gives the same probabilities as a plain-Python version of the same maths ([`test_ggufwrite.py`](app/tests/test_ggufwrite.py)).
 

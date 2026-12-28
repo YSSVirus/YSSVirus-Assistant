@@ -30,7 +30,7 @@ export async function runCases(app) {
         S.runs = [{ id: S.running, name: body.name, size: body.size, way: S.active, created: 1, state: "training", running: true, step: 120, steps: body.steps, loss: 4.21 }];
         return Promise.resolve(S.run);
       }
-      if (body.action === "stop") { Object.assign(S.run, { running: false, state: "stopped", text: "Stopped; it can carry on later", has_model: true, can_resume: true }); S.running = null; S.runs[0].running = false; S.runs[0].state = "stopped"; return Promise.resolve(S.run); }
+      if (body.action === "stop") { Object.assign(S.run, { running: false, state: "stopped", text: "Stopped; it can carry on later", has_model: true, can_resume: true, val: 7.66, best: 4.73, pieces: 16785, evals: [[100, 4.73], [200, 6.1], [300, 7.66]] }); Object.assign(S.run.job, { batch: 8, config: { context: 512 } }); S.running = null; S.runs[0].running = false; S.runs[0].state = "stopped"; return Promise.resolve(S.run); }
       if (body.action === "use") { S.run.job.model = S.run.job.name; return Promise.resolve({ model: S.run.job.name, profile: S.run.job.name }); }
       return Promise.resolve(view());
     }
@@ -102,10 +102,12 @@ export async function runCases(app) {
     hit.dispatchEvent(new PointerEvent("pointermove", { clientX: box.right - 2, clientY: box.top + 5, bubbles: true }));
     ok("hover shows the values", !$(".tr-tip").hidden && /Step 120/.test($(".tr-tip").textContent) && /4\.210/.test($(".tr-tip").textContent), $(".tr-tip")?.textContent);
     ok("what it writes", /teh mat/.test($(".tr-samples").textContent));
+    ok("no by-heart note while it still learns", !$(".tr-warn"));
     ok("listed", /my-fox/.test($(".tr-list").textContent));
     press("Stop and save").click();
     await until(() => press("Carry on"));
     ok("stopped: carry on, use in chats", !!press("Carry on") && !!press("Use in chats") && !press("Stop and save"));
+    ok("says when it learns the text by heart", /by heart/.test($(".tr-warn")?.textContent) && /4\.73/.test($(".tr-warn").textContent) && /7\.66/.test($(".tr-warn").textContent) && /about 29 times/.test($(".tr-warn").textContent), $(".tr-warn")?.textContent);
     press("Use in chats").click();
     await until(() => /profile "my-fox"/.test($(".tr-run").textContent));
     ok("in chats", /profile "my-fox"/.test($(".tr-run").textContent) && !!press("Update it in chats"));

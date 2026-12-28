@@ -204,6 +204,7 @@ function runView() {
     h("div.tr-nums", {}, stat("Loss now", r.loss, "How surprised it still is by the next piece. Lower is better; it falls fast at first, then slowly."),
       stat("Checking loss", r.val, "The same on text it never trains on. If this stops falling while the other still falls, it is learning the text by heart."),
       stat("Best checking loss", r.best, "")),
+    byHeart(r),
     r.curve.length > 1 ? chart(r) : h("p.hint", {}, live ? "The curve shows up after the first steps." : "No steps were made."),
     r.samples.length ? h("div.tr-samples", {}, h("h5", {}, "What it writes"),
       h("ol", { reversed: true }, [...r.samples].reverse().map((s) => h("li", {}, h("small", {}, `after ${s.step.toLocaleString()} steps`), h("pre", {}, s.text))))) : null,
@@ -214,6 +215,16 @@ function runView() {
       !live && r.can_resume && can ? btn("Train a copy on new text", () => { T.form.name = j.name; T.open = null; T.run = null; T.parent = r.id; draw(); }, "", "i-copy") : null,
       !live && can ? btn(j.archived ? "Bring back" : "Archive", () => act({ action: "archive", id: r.id, on: !j.archived }), "", "i-folder") : null),
     j.model ? h("p.hint", {}, `In chats as the profile "${j.model}". Pick it in the model menu to talk to it.`) : null);
+}
+
+// The checking loss climbing well above its best while training goes on: it is learning the text by heart (overfitting).
+function byHeart(r) {
+  if (!r.val || !r.best || (r.evals?.length || 0) < 3 || r.val < r.best * 1.25) return null;
+  const seen = r.pieces && r.job.batch && r.job.config?.context ? (r.step * r.job.batch * r.job.config.context) / r.pieces : 0;
+  return h("p.hint.tr-warn", { role: "note" }, icon("i-info"),
+    `It is learning this text by heart: the checking loss was ${r.best.toFixed(2)} at its best and is ${r.val.toFixed(2)} now`
+    + (seen >= 2 ? `, after reading the text about ${Math.round(seen).toLocaleString()} times` : "")
+    + ". It now knows this text very well and other text less well. More text, fewer steps or a smaller size would help.");
 }
 
 function stat(label, v, hint) {
