@@ -1,2 +1,2 @@
 9b20211689ac23225dce0a5adb7299c0f06048a3216f5c577256deea2310f8d2  YSSVirus-Assistant-0.2.5.apk
-80b276a1b7c1e3a24bfc6a62ffa7639425f766130987fe64d070fe0f6f9e6110  YSSVirus-Assistant-Setup-v83.exe
+4aeaf0ac9c942d00261cab2ad3cc6c46d95f8986c732efa98510b3896e398799  YSSVirus-Assistant-Setup-v84.exe
