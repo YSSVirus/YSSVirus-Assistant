@@ -125,18 +125,18 @@ These sizes are worked out from what each model needs plus about 5 GB for Window
 
 ## Install
 
-1. Download **YSSLabs-Setup-v84.exe** (16 MB) from the [latest release](https://github.com/YSSVirus/YSSLabs/releases/latest). The same file is in [`download/`](download/).
+1. Download **YSSLabs-Setup-v86.exe** (17 MB) from the [latest release](https://github.com/YSSVirus/YSSLabs/releases/latest). The same file is in [`download/`](download/).
 2. If you like, compare it with [`SHA256SUMS.txt`](download/SHA256SUMS.txt):
 
    ```powershell
-   Get-FileHash .\YSSLabs-Setup-v84.exe
+   Get-FileHash .\YSSLabs-Setup-v86.exe
    ```
 
 3. Run it. Windows warns once because the file isn't code-signed: *More info → Run anyway*. The app itself needs no administrator rights. Turning on WSL 2 for Docker asks for them once.
 4. Tick the extra tools you want. You can add them later as well.
 5. Open the app, make your account and let it pick a model that fits your PC.
 
-**Android:** copy the [apk](download/YSSLabs-0.2.5.apk) to your phone, open it and pick your PC. It uses your PC's AI over your own Wi-Fi, once sharing is on ([details](app/android/README.md)).
+**Android:** copy the [apk](download/YSSLabs-0.2.6.apk) to your phone, open it and pick your PC. It uses your PC's AI over your own Wi-Fi, once sharing is on ([details](app/android/README.md)).
 
 **Update:** run a newer Setup. Your chats, settings and models stay. **Uninstall:** Windows' *Apps & features*; your data stays there too.
 
