@@ -1,6 +1,6 @@
-// Model Lab datasets: training examples collected from rated test answers and chats, to fine-tune elsewhere.
-// This PC's GPU can't train (Pascal), so the Lab exports JSONL for Colab or a rented GPU, and the resulting LoRA
-// goes back into the adapters folder (Settings → Models & profiles).
+// Model Lab datasets: training examples collected from rated test answers and chats. They can teach a small model made
+// on this PC (Train a model), or be exported as JSONL to fine-tune a big downloaded model elsewhere (a LoRA needs far more
+// graphics memory than a home PC has); that LoRA goes back into the adapters folder (Settings → Models & profiles).
 
 import { h, iconBtn, ask, askForm, download } from "../ui.js";
 import { L, api, call, reload, go, btn, when, fold, opens } from "./common.js";
@@ -12,7 +12,7 @@ export function datasetsTab() {
   const list = L.data.datasets;
   return [h("div.lab-toolbar", {}, h("h3", {}, "Datasets")),
     h("p.hint", {}, "Collect good answers as training examples: in a run's comparison use \"Add to a dataset\" (pick a worse column too "
-      + "to make a preference pair), or in a chat use a message's menu. Export them to train a LoRA elsewhere."),
+      + "to make a preference pair), or in a chat use a message's menu. Teach them to a model of your own in Train a model, or export them to train a LoRA for a big model elsewhere."),
     list.length ? h("div.lab-tablewrap", {}, h("table.lab-table.click", {},
       h("thead", {}, h("tr", {}, ...["Dataset", "Examples", "Rated good", "Preference pairs", "Changed"].map((t) => h("th", {}, t)))),
       h("tbody", {}, list.map((d) => h("tr", opens(() => go({ tab: "datasets", dataset: d.name })),

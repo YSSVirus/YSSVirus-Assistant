@@ -84,7 +84,8 @@ function softwareRow(s, chosen, can) {
   const failed = job?.failed?.[s.name] || (!s.installed && s.error);
   const need = L.look && L.data.functions.find((f) => f.name === L.look)?.needs.includes(s.name);
   const mine = L.picked.has(s.name);
-  const box = h("input", { type: "checkbox", id: `sw-${s.name}`, "aria-label": `Install ${s.title}`, disabled: running || !can,
+  const off = s.can === false && !s.installed; // doesn't fit this PC: shown, greyed, with what would make it fit
+  const box = h("input", { type: "checkbox", id: `sw-${s.name}`, "aria-label": `Install ${s.title}`, disabled: running || !can || off,
     onchange: () => {
       if (box.checked) L.picked.add(s.name);
       else { // leaving it out also leaves out what can't work without it
@@ -95,14 +96,16 @@ function softwareRow(s, chosen, can) {
     } });
   box.checked = chosen.includes(s.name);
   const state = s.installed ? h("span.tag.sw-ok", {}, icon("i-check"), "Installed")
-    : now ? h("span.tag.warn", {}, "Installing") : waits ? h("span.tag.muted", {}, "Next") : box;
+    : now ? h("span.tag.warn", {}, "Installing") : waits ? h("span.tag.muted", {}, "Next") : off ? h("span.tag.muted", {}, "Doesn't fit this PC") : box;
   const firsts = s.needs.map((n) => soft(n)?.title).filter(Boolean);
-  return h("li.sw-item", { dataset: { need: String(!!need), on: String(chosen.includes(s.name)) } },
+  return h("li.sw-item", { dataset: { need: String(!!need), on: String(chosen.includes(s.name)), off: String(off) } },
     h("div.sw-row", {}, h("label.sw-text", { for: `sw-${s.name}` }, h("b", {}, s.title), h("span", {}, s.what),
       h("small", {}, [s.size, firsts.length ? `needs ${firsts.join(" and ")}` : "", !mine && chosen.includes(s.name) ? "needed for your choice" : ""].filter(Boolean).join(" · "))), state),
     now ? h("p.hint", { role: "status" }, `${(job?.now === s.name && job.step) || s.step || "Getting ready"}${job?.now === s.name && job.total_bytes ? ` · ${mb(job.done_bytes / 1e6)} of ${mb(job.total_bytes / 1e6)}` : ""}`) : null,
     failed && !now ? h("p.hint.bad", { role: "alert" }, `The last try didn't work: ${failed}`) : null,
+    off && s.why ? h("p.hint", { role: "status" }, s.why) : null,
     s.note ? h("p.hint", { role: "status" }, s.note) : null,
+    s.active ? h("p.hint", { role: "status" }, "Training uses this one now. Switch in Model Comparison & Training → Train a model.") : null,
     h("details.sw-more", { open: L.open.has(s.name), ontoggle: (e) => { if (e.currentTarget.open) L.open.add(s.name); else L.open.delete(s.name); } },
       h("summary", {}, "Where it comes from"),
       h("ul", {}, (s.parts || []).map((p) => h("li", {}, `${p.name}: ${p.by}, from ${p.source}, ${p.size}`,

@@ -525,14 +525,29 @@ ever deleted: edits keep the old file in `history/`, and you archive instead of 
   `work/`. Changes are in the activity log (kind *lab*).
 - **Datasets** (training data): add answers from a run's comparison (pick a worse column too to make a preference
   pair) or from any chat (the flask under an answer). Export as chat JSONL (SFT) or preference JSONL (DPO), filtered by
-  rating. This PC's GTX 1060 can't train; train a LoRA elsewhere (*Training data* has a short how-to), then add it under
+  rating. Use a dataset to teach a model of your own (*Train a model*, below), or train a LoRA for a big downloaded model
+  elsewhere (*Training data* has a short how-to; that needs far more graphics memory than a home PC has), then add it under
   Settings → Models and compare it in a suite with a LoRA-strength variant.
+- **Train a model:** make a brand-new model from your own text on this PC, and watch it learn. First pick how it trains,
+  once: **Fast** on the NVIDIA graphics card (the PyTorch build that fits your card and driver is picked for you; a card
+  it can't use is greyed out with what to update) or **Simple** on the processor, which works on any PC. Neither is
+  installed until you pick it, here, in **Repo → Tools and functions** or in Setup; with both, a switch picks which one
+  trains. Then give it a name, a size (Tiny about 1 million parameters, Small 6 million, Medium 30 million), the text to
+  learn from (your chats, the built-in prompt library, a Lab dataset, files from folders you shared, or pasted text) and
+  how many steps. You see the loss fall, the checking loss on text it never trains on, and what it writes every few
+  hundred steps. **Stop and save** any time and **Carry on** later; **Use in chats** adds it as a model and a profile;
+  **Train a copy on new text** goes on from what it learnt. With Fast, the chat model is unloaded while it trains, and
+  loaded again afterwards; training never starts during an answer or a Lab run. A model this small learns words and
+  style, not knowledge: it is for seeing how models are made. Runs are kept in `data/training/runs/` (activity log kind
+  *training*).
 
 ```
 ai lab list                         # tests, suites, datasets, recent runs
 ai lab run <suite> [--repeat N]     # through the running gateway, or on its own
 ai lab show <run>
 ai lab export <dataset> --kind sft|dpo --out file.jsonl
+ai software status train_fast train_simple   # which PyTorch build fits this PC
+ai software setup train_simple               # install one way of training (asks first)
 ```
 
 ### Google Calendar

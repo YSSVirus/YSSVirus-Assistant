@@ -21,3 +21,13 @@ def patient(do, seconds: float = 2.0):
 
 def replace(new, old) -> None:
     patient(lambda: os.replace(new, old))
+
+
+def write_json(path, data) -> None:
+    """Write JSON next to the file, then put it in its place, so a reader never sees half of it."""
+    import json
+    from pathlib import Path
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    replace(tmp, path)

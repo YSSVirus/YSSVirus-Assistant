@@ -70,7 +70,7 @@ def _lines_newest_first(paths: list[Path], max_lines: int) -> list[str]:
 
 
 class ActivityLog:
-    KINDS = ("signin", "access", "connection", "adapter", "model", "tool", "chats", "memory", "system", "lab")
+    KINDS = ("signin", "access", "connection", "adapter", "model", "tool", "chats", "memory", "system", "lab", "training")
 
     def __init__(self, data_dir: Path):
         self.data_dir = Path(data_dir)

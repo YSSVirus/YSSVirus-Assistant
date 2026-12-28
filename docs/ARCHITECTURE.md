@@ -109,6 +109,9 @@ Long answers can keep going when you close the page: [`runner.py`](../app/runner
 | [`boxtools.py`](../app/boxtools.py), [`labmemory.py`](../app/labmemory.py) | The box a test works in, and its memory |
 | [`labpack.py`](../app/labpack.py), [`labtests/`](../app/labtests/) | The ready-made benchmark |
 | [`testgen.py`](../app/testgen.py) | Having a model write tests |
+| [`trainkit.py`](../app/trainkit.py) | Which PyTorch build fits this PC, and installing it (checked) |
+| [`training.py`](../app/training.py), [`trainer.py`](../app/trainer.py) | Training runs, and the trainer itself (its own process, with PyTorch) |
+| [`tokenizer.py`](../app/tokenizer.py), [`ggufwrite.py`](../app/ggufwrite.py) | Word pieces for a new model, and writing it as a GGUF file the engine runs |
 
 ### The page
 

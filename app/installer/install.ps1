@@ -19,7 +19,7 @@
 #   -DataMode Keep|Copy|Fresh   what to do with an existing setup it finds (default: ask)
 #   -Import <folder>            copy settings, chats and accounts from that folder
 #   -Docker Yes|No              -WindowsSandbox Yes|No    (default: ask)
-#   -Software <names>           extra tools to install now, with commas: browser,node,cad,ghidra,listen,speak,media, or None
+#   -Software <names>           extra tools to install now, with commas: browser,node,cad,ghidra,listen,speak,media,train_fast,train_simple, or None
 #                               (default: ask). What each is for: Settings -> Software library, where all can be added later
 #   -Ghidra Yes                 the same as -Software ghidra
 #   -NoShortcuts -NoOpen        -Detect (print what's on this PC as JSON, change nothing)
@@ -152,6 +152,33 @@ function Get-Software([string]$home_) {
     if ((Get-ChildItem (Join-Path $home_ "engine/$($v[1])") -Recurse -Filter $v[2] -ErrorAction SilentlyContinue) -and
         (Get-ChildItem (Join-Path $home_ "models/$($v[1])") -Filter $v[3] -ErrorAction SilentlyContinue)) { $v[0] }
   }
+  foreach ($w in 'fast', 'simple') { if (Test-Path (Join-Path $home_ "engine/torch/$w/installed.json")) { "train_$w" } }
+}
+
+function Get-TrainFit {
+  # Can training run on this PC's graphics card? '' when it can, else what's missing. The same rules as trainkit.py best_build.
+  $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+  if (-not $smi) { return 'Needs an NVIDIA graphics card. Simple works on any PC.' }
+  $best = $null
+  try {
+    foreach ($l in @(& $smi.Source --query-gpu=name,memory.total,driver_version,compute_cap --format=csv,noheader,nounits 2>$null)) {
+      $p = @($l -split ',' | ForEach-Object { $_.Trim() })
+      if ($p.Count -lt 4) { continue }
+      $cc = 0.0; $mb = 0.0
+      if (-not [double]::TryParse($p[3], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$cc)) { continue }
+      [void][double]::TryParse($p[1], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$mb)
+      if (-not $best -or $cc -gt $best.cc -or ($cc -eq $best.cc -and $mb -gt $best.mb)) { $best = @{ name = $p[0]; mb = $mb; driver = $p[2]; cc = $cc } }
+    }
+  } catch { }
+  if (-not $best) { return 'Needs an NVIDIA graphics card. Simple works on any PC.' }
+  $d = 0.0
+  if ($best.driver -match '^(\d+)\.(\d+)') { $d = [double]::Parse("$($Matches[1]).$($Matches[2])", [Globalization.CultureInfo]::InvariantCulture) }
+  if ($best.cc -lt 5.0) { return "The $($best.name) is too old for PyTorch (it needs a card from about 2014 or newer)." }
+  if ($best.mb -lt 2000) { return "The $($best.name) has too little memory; training needs at least 2 GB on the card." }
+  if ($best.cc -ge 7.5 -and $best.cc -le 12.9 -and $d -ge 580) { return '' }
+  if ($best.cc -le 9.0 -and $d -ge 528.33) { return '' }
+  $need = if ($best.cc -gt 9.0) { '580' } else { '528.33' }
+  return "Update the NVIDIA driver to $need or newer (this PC has $($best.driver))."
 }
 
 if ($Detect) {
@@ -165,7 +192,7 @@ if ($Detect) {
     name = $name; prog = $prog; data = $(if ($keep) { $keep } else { $data }); update = [bool]$keep
     found = $found; os = $caption; home_edition = (($caption -match 'Home') -or ("$edition" -like 'Core*'))
     wsb_on = (Test-Path $wsbExe); docker = (Find-Docker); test = $isTest
-    software = @(Get-Software $keep)
+    software = @(Get-Software $keep); train_why = (Get-TrainFit)
     resume_pending = (Test-Path (Join-Path $(if ($keep) { $keep } else { $data }) '.run\setup-resume.json'))
   }
   $info | ConvertTo-Json -Compress
@@ -174,7 +201,7 @@ if ($Detect) {
 
 # ---------------------------------------------------------------- the steps that can wait for a restart
 # The extra tools (software.py has the same names; a test compares them), in the order they are installed in.
-$EXTRAS = [ordered]@{ browser = 'Isolated browser'; node = 'Node.js'; cad = 'CAD tools'; ghidra = 'Ghidra'; media = 'Video tools'; listen = 'Speech to text'; speak = 'Natural voice' }
+$EXTRAS = [ordered]@{ browser = 'Isolated browser'; node = 'Node.js'; cad = 'CAD tools'; ghidra = 'Ghidra'; media = 'Video tools'; listen = 'Speech to text'; speak = 'Natural voice'; train_fast = 'Training: Fast'; train_simple = 'Training: Simple' }
 
 function Select-Software([string]$names) {
   # "cad, ghidra" -> the names to install, in order, with what they need
@@ -190,7 +217,7 @@ function Invoke-Software([string]$n, [string]$docker) {
   $title = $EXTRAS[$n]
   $later = 'Later: Settings -> Software library.'
   if ($isTest) { Step $n skip "(test) ${title}: not installed in test mode."; return 'skip' }
-  if ($n -notin 'listen', 'speak') {
+  if ($n -notin 'listen', 'speak', 'train_fast', 'train_simple') {
     if ($docker -eq 'skip') { Step $n skip "${title}: needs Docker, which you left out. $later"; return 'skip' }
     if ($docker -eq 'restart') { Step $n wait "${title}: installed after the restart, once Docker is ready."; return 'restart' }
   }
@@ -580,6 +607,7 @@ if ($Software -eq 'Ask') {
     Say '  cad      makes exact 3D parts (400 MB)                                      ghidra  looks inside programs (710 MB)'
     Say '  listen   turns your speech into text (160 MB)                               speak   reads answers aloud (90 MB)'
     Say '  media    the model comparison tests with videos and 3D models (90 MB)'
+    Say '  train_fast    trains your own models on the graphics card (about 2.6 GB)   train_simple  on the processor (140 MB)'
     $Software = Read-Host 'Which ones now? Names with commas, or Enter for none'
   }
 }

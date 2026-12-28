@@ -790,7 +790,7 @@ async function loadActivity() {
 }
 
 const KIND_LABELS = [["", "Everything"], ["tool", "The assistant's actions"], ["access", "Access and people"], ["signin", "Sign-ins"],
-  ["connection", "Connections to other PCs"], ["adapter", "Adapters"], ["model", "Models"], ["chats", "Chats"], ["memory", "Memory"], ["system", "Other"]];
+  ["connection", "Connections to other PCs"], ["adapter", "Adapters"], ["model", "Models"], ["chats", "Chats"], ["memory", "Memory"], ["lab", "Model comparison"], ["training", "Training"], ["system", "Other"]];
 
 const ACT_WORDS = {
   signin: { "sign in": "signed in", "sign out": "signed out" },

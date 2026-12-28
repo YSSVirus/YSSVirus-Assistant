@@ -404,7 +404,7 @@ export class DemoApi {
       kind: name === "docker" ? "docker" : category === "voice" ? "voice" : "kit", needs, installed, busy: false, step: "", error: "", note: "", parts });
     const p = (name, by, source, size) => ({ name, by, source, size, sha256: "(demo)" });
     this.lib ||= { can_edit: true, docker_running: true, job: null,
-      categories: { base: "Needed by most", web: "Web and apps", make: "Making and inspecting", voice: "Voice", lab: "Model comparison" },
+      categories: { base: "Needed by most", web: "Web and apps", make: "Making and inspecting", voice: "Voice", lab: "Model comparison", train: "Training" },
       software: [kit("docker", "Docker Desktop", "Runs the assistant's tools in a virtual machine, away from your files", "base", 600, [], true, [p("Docker Desktop", "Docker Inc", "docker.com", "about 600 MB")]),
         kit("browser", "Isolated browser", "Opens web pages and tries out what the assistant builds", "web", 2000, ["docker"], true, [p("Chromium browser image", "Microsoft", "mcr.microsoft.com", "about 2 GB")]),
         kit("node", "Node.js", "Runs apps written in JavaScript, and checks JavaScript files for mistakes", "web", 80, ["docker"], true, [p("Node.js 22", "the Node.js project's official image", "Docker Hub", "about 80 MB")]),
@@ -412,12 +412,17 @@ export class DemoApi {
         kit("ghidra", "Ghidra", "Looks inside programs: what they do, why they fail", "make", 710, ["docker"], false, [p("Ghidra 12.2", "the US National Security Agency's open-source project", "github.com", "570 MB")]),
         kit("listen", "Speech to text", "Turns what you say into text, on this PC", "voice", 160, [], true, [p("whisper.cpp", "the whisper.cpp project", "github.com", "about 10 MB")]),
         kit("speak", "Natural voice", "Reads answers aloud with a natural voice made on this PC", "voice", 90, [], false, [p("Piper", "the Piper project", "github.com", "about 90 MB")]),
-        kit("media", "Video tools", "The model comparison tests with videos, sound and 3D models", "lab", 90, ["docker", "browser"], false, [p("Video packages", "several projects", "pypi.org", "about 90 MB")])],
+        kit("media", "Video tools", "The model comparison tests with videos, sound and 3D models", "lab", 90, ["docker", "browser"], false, [p("Video packages", "several projects", "pypi.org", "about 90 MB")]),
+        { ...kit("train_fast", "Training: Fast", "Trains on the graphics card (NVIDIA GeForce GTX 1060 6GB). Much quicker.", "train", 2634, [], false, [p("PyTorch 2.14.1 (CUDA 12.6)", "the PyTorch project", "download.pytorch.org", "2.6 GB")]),
+          kind: "torch", can: true, why: "", note: "Picked for this PC: PyTorch CUDA 12.6 build." },
+        { ...kit("train_simple", "Training: Simple", "Trains on the processor. Works on any PC, slower: good for tiny models.", "train", 137, [], false, [p("PyTorch 2.14.1 (processor)", "the PyTorch project", "download.pytorch.org", "126 MB")]),
+          kind: "torch", can: true, why: "" }],
       functions: [["sandbox", "Run code safely", "Tries out scripts in a throwaway box that can't see your files.", ["docker"], true],
         ["browser", "Use a real browser", "Opens what it builds, clicks through it and shows you the picture.", ["docker", "browser"], true],
         ["node", "Try out Node.js apps", "Also starts apps that need Node.js, and finds mistakes in JavaScript files.", ["docker", "browser", "node"], null],
         ["cad", "Design CAD parts", "Makes exact parts from a description, measures them, and shows them in 3D.", ["docker", "browser", "cad"], true],
         ["decompile", "Look inside programs", "Reads a program's code without starting it.", ["docker", "ghidra"], true],
+        ["train", "Train and make models", "Makes a new model from your own text, or trains one made here further. Fast or Simple, either is enough.", ["train_fast"], null],
         ["listen", "Talk to it", "The microphone button turns speech into text, only on this PC.", ["listen"], null],
         ["speak", "Hear answers", "Answers are read aloud in a natural voice.", ["speak"], null],
         ["media", "Test models with video and 3D", "The model comparison tests that make or cut videos and build 3D models.", ["docker", "browser", "media"], null]]

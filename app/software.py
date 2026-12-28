@@ -17,8 +17,10 @@ SOFTWARE = {
     "media": ("Video tools", "The model comparison tests with videos, sound and 3D models", "lab", 90, "kit", ("docker", "browser")),
     "listen": ("Speech to text", "Turns what you say into text, on this PC", "voice", 160, "voice", ()),
     "speak": ("Natural voice", "Reads answers aloud with a natural voice made on this PC", "voice", 90, "voice", ()),
+    "train_fast": ("Training: Fast", "Trains models on the graphics card. Much quicker", "train", 2634, "torch", ()),
+    "train_simple": ("Training: Simple", "Trains models on the processor. Works on any PC, slower", "train", 137, "torch", ()),
 }
-CATEGORIES = {"base": "Needed by most", "web": "Web and apps", "make": "Making and inspecting", "voice": "Voice", "lab": "Model comparison"}
+CATEGORIES = {"base": "Needed by most", "web": "Web and apps", "make": "Making and inspecting", "voice": "Voice", "lab": "Model comparison", "train": "Training"}
 KITS = tuple(n for n, s in SOFTWARE.items() if s[4] == "kit")
 ORDER = tuple(SOFTWARE)   # also the order things are installed in: what others need comes first
 
@@ -36,6 +38,8 @@ FUNCTIONS = {
                   "What does tool.exe do, and why does it say 'file not found'?"),
     "listen": ("Talk to it", "The microphone button turns speech into text, only on this PC.", ("listen",), (), "Tap the microphone and speak."),
     "speak": ("Hear answers", "Answers are read aloud in a natural voice.", ("speak",), (), "Turn on 'Read answers aloud' under Voice."),
+    "train": ("Train and make models", "Makes a new model from your own text, or trains one made here further. Fast or Simple, either is enough.",
+              (), (), "In Model Comparison & Training, open Train a model."),
     "media": ("Test models with video and 3D", "The model comparison tests that make or cut videos and build 3D models.", ("docker", "browser", "media"), (),
               "In the Lab, run the test set 'Video'."),
 }
@@ -63,8 +67,8 @@ class Library:
     """What is here, and one installation at a time. `kits` are browserkit.Kit by name, `voice` a voice.Voice,
     `docker_setup()` opens Docker's own setup, `docker_up(start)` says whether Docker runs (and may start it)."""
 
-    def __init__(self, kits: dict, voice, docker_setup, docker_up, docker_there, sleep=time.sleep):
-        self.kits, self.voice = kits, voice
+    def __init__(self, kits: dict, voice, docker_setup, docker_up, docker_there, sleep=time.sleep, train=None):
+        self.kits, self.voice, self.train = kits, voice, train
         self.docker_setup, self.docker_up, self.docker_there, self.sleep = docker_setup, docker_up, docker_there, sleep
         self.lock = threading.Lock()
         self.job: dict | None = None
@@ -74,6 +78,8 @@ class Library:
         kind = SOFTWARE[name][4]
         if kind == "docker":
             return bool(self.docker_there())
+        if kind == "torch":
+            return bool(self.train and self.train.installed(name[6:]))
         if kind == "kit":
             return self.kits[name].installed(self.docker_up(False) if up is None else up)
         s = self.voice.status()
@@ -83,8 +89,22 @@ class Library:
         title, what, cat, mb, kind, first = SOFTWARE[name]
         size = size_text(mb)
         out = {"name": name, "title": title, "what": what, "category": cat, "size": size, "mb": mb, "kind": kind, "needs": list(first),
-               "installed": False, "busy": False, "step": "", "error": "", "parts": [], "note": ""}
-        if kind == "kit":
+               "installed": False, "busy": False, "step": "", "error": "", "parts": [], "note": "", "can": True, "why": ""}
+        if kind == "torch":
+            if not self.train:
+                out.update(can=False, why="Not available here.")
+                return out
+            t = self.train.item(name[6:])
+            out.update({k: t[k] for k in ("installed", "busy", "step", "parts", "can", "why", "mb")}, what=t["what"])
+            both = self.train.installed("fast") and self.train.installed("simple")
+            out["active"] = bool(both and self.train.active() == name[6:])
+            out["size"] = size_text(t["mb"])
+            if t["can"]:
+                out["note"] = f"Picked for this PC: PyTorch {t['build_label']} build." + (" A better build fits now; install it again to get it." if t["better"] else "")
+            j = self.train.job_view() or {}
+            if j.get("way") == name[6:] and j.get("state") == "error":
+                out["error"] = j["error"]
+        elif kind == "kit":
             v = self.kits[name].view(up)
             out.update({k: v[k] for k in ("installed", "busy", "step", "error", "parts")})
         elif kind == "docker":
@@ -113,6 +133,11 @@ class Library:
         funcs = []
         for n, (title, what, req, tools, example) in FUNCTIONS.items():
             missing = [x for x in needs(req) if x not in have]
+            if n == "train":   # either way is enough; the one picked for this PC when there is none
+                ways = [i for i in items if i["kind"] == "torch"]
+                req = [i["name"] for i in ways]
+                fit = [i["name"] for i in ways if i["can"]]
+                missing = [] if any(i["installed"] for i in ways) else fit[:1]
             funcs.append({"name": n, "title": title, "what": what, "needs": needs(req), "missing": missing, "tools": list(tools),
                           "example": example, "on": enabled(n, tools)})
         return {"software": items, "functions": funcs, "categories": CATEGORIES, "docker_running": up, "job": self.job_view()}
@@ -126,6 +151,9 @@ class Library:
         now = j["now"]
         if now in self.kits:
             out["step"] = self.kits[now].step or out["step"]
+        elif now in ("train_fast", "train_simple") and self.train and self.train.job:
+            t = self.train.job
+            out["step"], out["done_bytes"], out["total_bytes"] = t.get("step") or out["step"], t.get("done", 0), t.get("total", 0)
         elif now in ("listen", "speak"):
             v = self.voice.job_view() or {}
             if v.get("total"):
@@ -137,6 +165,9 @@ class Library:
         """Installs these and what they need, one after the other, in the background. A failure skips only what needs the
         failed one. `ready(name)` is called after each that was installed."""
         bad = [n for n in names if n not in SOFTWARE]
+        for n in names:
+            if n in SOFTWARE and SOFTWARE[n][4] == "torch" and self.train and not self.train.item(n[6:])["can"]:
+                raise ValueError(self.train.item(n[6:])["why"])
         if bad or not names:
             raise ValueError(f"unknown software: {', '.join(bad)}" if bad else "nothing was chosen")
         with self.lock:
@@ -154,6 +185,8 @@ class Library:
 
     def cancel(self) -> None:
         self.stop = True
+        if self.train and self.job and self.job["now"].startswith("train_"):
+            self.train.cancel()
         if self.job and self.job["now"] in ("listen", "speak"):
             self.voice.cancel_setup()
 
@@ -187,6 +220,13 @@ class Library:
                     return
                 self.sleep(5)
             raise RuntimeError("Docker isn't ready yet. Finish its setup window (Windows may need a restart), then try again")
+        if kind == "torch":
+            j["step"] = "Downloading PyTorch"
+            self.train.install(n[6:], wait=True, say=lambda t: j.update(step=t))
+            t = self.train.job_view() or {}
+            if t.get("state") != "done":
+                raise RuntimeError(t.get("error") or "it stopped before the end")
+            return
         if kind == "kit":
             j["step"] = "Starting Docker"
             if not self.docker_up(True):

@@ -200,7 +200,7 @@ function Update-Groups {
   if ($script:updating) { return }
   $script:updating = $true
   foreach ($id in @($extras.Keys)) {
-    if ($id -in 'listen', 'speak' -or $extras[$id].here) { continue }
+    if ($id -in 'listen', 'speak', 'train_fast', 'train_simple' -or $extras[$id].here) { continue }
     Set-Can $extras[$id].check $chkDocker.Checked
     if (-not $chkDocker.Checked) { $extras[$id].check.Checked = $false }
   }
@@ -241,6 +241,10 @@ Add-Extra 'listen' 'Voice' 'Speech to text' 160 'Talk instead of typing. It stay
 Add-Extra 'speak' 'Voice' 'Natural voice' 90 'Reads answers aloud with a natural voice made on this PC. Needs no Docker.'
 Add-Group 'Model comparison'
 Add-Extra 'media' 'Model comparison' 'Video tools' 90 'For comparing AI models with tests that make videos, sound and 3D models.'
+Add-Group 'Training'
+Add-Extra 'train_fast' 'Training' 'Training: Fast' 2600 $(if ($info.train_why) { "Doesn't fit this PC: $($info.train_why)" } else { 'Trains your own models on the graphics card. The PyTorch build that fits this card is picked for you. Needs no Docker.' })
+if ($info.train_why -and -not $extras.train_fast.here) { $extras.train_fast.check.Checked = $false; Set-Can $extras.train_fast.check $false }
+Add-Extra 'train_simple' 'Training' 'Training: Simple' 140 'Trains your own models on the processor: any PC, slower, good for tiny models. Needs no Docker. One of the two is enough.'
 Add-Group $WIN
 $chkWsb = New-Check 'Windows Sandbox (part of Windows)' 0 $false
 if ($info.wsb_on) { $chkWsb.Checked = $true; Set-Can $chkWsb $false }

@@ -10,11 +10,12 @@ import { compareView, compareSign, compareStale, comparePatch } from "./compare.
 import { testsTab, suitesTab, profilesTab, startRunDialog, startEdit } from "./edit.js";
 import { datasetsTab } from "./data.js";
 import { wordsTab } from "./words.js";
+import { trainTab } from "./train.js";
 import { timingReport, wholeRun } from "./timing.js";
 import { resName } from "./res.js";
 import { restoreText } from "../settings/resources.js";
 
-const TABS = [["runs", "Results"], ["bench", "Benchmark"], ["tests", "Tests"], ["suites", "Test sets"], ["profiles", "Profile extras"], ["datasets", "Training data"], ["words", "Word by word"]];
+const TABS = [["runs", "Results"], ["bench", "Benchmark"], ["tests", "Tests"], ["suites", "Test sets"], ["profiles", "Profile extras"], ["datasets", "Training data"], ["train", "Train a model"], ["words", "Word by word"]];
 let pollTimer = 0;
 
 export function initLab(app) {
@@ -89,7 +90,7 @@ function draw(sign = null) {
   let view;
   if (L.view.run && L.view.test) view = compareView();
   else if (L.view.run) view = runView();
-  else view = { runs: runsTab, bench: benchTab, suites: suitesTab, tests: testsTab, profiles: profilesTab, datasets: datasetsTab, words: wordsTab }[L.view.tab]();
+  else view = { runs: runsTab, bench: benchTab, suites: suitesTab, tests: testsTab, profiles: profilesTab, datasets: datasetsTab, train: trainTab, words: wordsTab }[L.view.tab]();
   body.replaceChildren(...[h("div", { id: "lab-job" }, jobCard()), view].flat().filter(Boolean));
   body.scrollTop = keep;
 }

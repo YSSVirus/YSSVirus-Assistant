@@ -27,7 +27,7 @@ After the engine and a model are downloaded, chatting works offline. The app con
 | When | Who it contacts | What is sent |
 |---|---|---|
 | You install or look up a model | Hugging Face or Ollama | Which model or search words |
-| You install the engine or an extra tool | GitHub, PyPI, Docker Hub, Microsoft, Docker, Hugging Face | Which file |
+| You install the engine or an extra tool | GitHub, PyPI, Docker Hub, Microsoft, Docker, Hugging Face, download.pytorch.org (training) | Which file |
 | The assistant searches the web | Wikipedia and DuckDuckGo, or Brave or your own SearXNG if set | The search words |
 | The assistant reads a page or downloads a file | That website | The address |
 | A page or app is open in the live browser | The sites that page uses | What the page itself sends |

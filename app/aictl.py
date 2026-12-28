@@ -638,10 +638,10 @@ GGUF_MAGIC = b"GGUF"
 
 def model_source(model: dict) -> tuple[str, str]:
     """Where a [models.x] comes from: ("hf", owner/repo), ("ollama", name:tag) or ("url", https link)."""
-    for kind, key in (("hf", "repo"), ("ollama", "ollama"), ("url", "url")):
+    for kind, key in (("hf", "repo"), ("ollama", "ollama"), ("url", "url"), ("local", "local")):
         if model.get(key):
             return kind, str(model[key])
-    raise AiError("this model has no repo, ollama or url in config.toml")
+    raise AiError("this model has no repo, ollama, url or local in config.toml")
 
 
 def source_label(model: dict) -> str:
@@ -650,6 +650,8 @@ def source_label(model: dict) -> str:
         return f"{ref} [{model.get('quant', '?')}]"
     if kind == "ollama":
         return f"ollama {ref}"
+    if kind == "local":
+        return "made on this PC"
     return f"link {urllib.parse.urlsplit(ref).hostname}"
 
 
@@ -663,6 +665,8 @@ def model_dir(cfg: dict, model: dict) -> Path:
         return dir_of(cfg, "models_dir") / ref.replace("/", "__")
     if kind == "ollama":
         return dir_of(cfg, "models_dir") / ("ollama__" + _safe_part(ref.replace("/", "_").replace(":", "_")))
+    if kind == "local":   # made on this PC (training.py): nothing to download
+        return dir_of(cfg, "models_dir") / f"trained__{_safe_part(ref)}"
     u = urllib.parse.urlsplit(ref)
     return dir_of(cfg, "models_dir") / f"url__{_safe_part(u.hostname or '')}__{_safe_part(Path(u.path).stem)}"
 
@@ -735,6 +739,9 @@ def source_files(model: dict) -> list[dict]:
         return ollama_files(model)
     if kind == "url":
         return url_files(model)
+    if kind == "local":
+        raise AiError("this model was made on this PC and has nothing to download: its file models/trained__"
+                      f"{_safe_part(ref)}/model.gguf is missing. Model Comparison & Training → Train a model → Use in chats puts it back")
     return [{"name": Path(f["path"]).name, "url": f"{HF}/{ref}/resolve/main/{f['path']}", "size": f.get("size"),
              "sha256": (f.get("lfs") or {}).get("oid")} for f in hf_files(model)]
 
@@ -1125,6 +1132,8 @@ def _pull(cfg: dict, name: str, on_progress=None) -> None:
     if name not in cfg["models"]:
         raise AiError(f"unknown model '{name}'. Choose from: {', '.join(cfg['models'])}")
     model = cfg["models"][name]
+    if model_source(model)[0] == "local" and local_model_file(cfg, model):
+        return   # made on this PC: the file is already in its place
     files = source_files(model)
     need = sum(f.get("size") or 0 for f in files)
     d = model_dir(cfg, model)
@@ -2190,6 +2199,10 @@ _SIZES: dict[str, float] = {}  # model name -> GB on disk (asked from Hugging Fa
 
 
 def model_size_gb(cfg: dict, name: str) -> float | None:
+    m = (cfg.get("models") or {}).get(name) or {}
+    if m.get("local"):
+        f = local_model_file(cfg, m)
+        return round(f.stat().st_size / 1e9, 2) if f else None
     if name not in _SIZES:
         try:
             _SIZES[name] = round(sum(f.get("size") or 0 for f in source_files(cfg["models"][name])) / 1e9, 1)
@@ -3018,7 +3031,8 @@ def cmd_docker(cfg: dict, action: str, yes: bool = False, prepare: bool = True) 
 
 SOFTWARE = {   # `ai software`, the installer and the app's library use the same names (software.py)
     "browser": "the isolated browser", "node": "Node.js for the sandbox", "cad": "the CAD tools", "ghidra": "Ghidra", "media": "the video tools",
-    "listen": "speech to text", "speak": "the natural voice"}
+    "listen": "speech to text", "speak": "the natural voice", "train_fast": "training on the graphics card (Fast)",
+    "train_simple": "training on the processor (Simple)"}
 
 
 def kits(cfg: dict) -> dict:
@@ -3042,20 +3056,28 @@ def kits(cfg: dict) -> dict:
 
 
 def cmd_software(cfg: dict, action: str, names: list[str], yes: bool = False) -> None:
-    """`ai software status|setup [names]`: the extra tools the app can use. They run only inside Docker's virtual machine."""
+    """`ai software status|setup [names]`: the extra tools the app can use. Most run only inside Docker's virtual machine;
+    voice and training (PyTorch, trainkit.py) run on this PC."""
     import browserkit
     bad = [n for n in names if n not in SOFTWARE]
     if bad:
         raise AiError(f"unknown: {', '.join(bad)}. There is {', '.join(SOFTWARE)}")
     import voice
+    import trainkit
     all_, wanted = kits(cfg), names or list(SOFTWARE)
     talk = voice.Voice(dir_of(cfg, "data_dir", "server"), HOME, sys.modules[__name__])
+    train = trainkit.TrainKit(HOME, dir_of(cfg, "data_dir", "server"))
     if action == "status":
-        up = docker_running()
+        up = docker_running() if any(n in all_ for n in wanted) else False
         for n in wanted:
+            if n.startswith("train_"):
+                it = train.item(n[6:])
+                state = "installed" if it["installed"] else f"not installed (ai software setup {n})" if it["can"] else f"doesn't fit this PC: {it['why']}"
+                print(f"{n:12} {SOFTWARE[n]}: {state}" + (f", PyTorch {it['build_label']} build" if it["can"] else ""))
+                continue
             there = all_[n].installed(up) if n in all_ else talk.status()["ready"] if n == "listen" else talk.tts_status()["ready"]
             print(f"{n:8} {SOFTWARE[n]}: {'installed' if there else f'not installed (ai software setup {n})'}")
-        if not up:
+        if not up and any(n in all_ for n in wanted):
             print("Docker isn't running, so this is what was there last time.")
         return
     if not names:
@@ -3067,6 +3089,13 @@ def cmd_software(cfg: dict, action: str, names: list[str], yes: bool = False) ->
     for n in wanted:
         title = SOFTWARE[n][0].upper() + SOFTWARE[n][1:]
         there = title + (" are" if title.endswith("tools") else " is")
+        if n.startswith("train_"):
+            try:
+                print(f"{SOFTWARE[n][0].upper() + SOFTWARE[n][1:]}: {setup_train(train, n[6:], yes)}.")
+            except trainkit.KitError as e:
+                failed.append(f"{SOFTWARE[n]} isn't installed: {e}")
+                print(failed[-1])
+            continue
         if n not in all_:
             try:
                 print(f"{there} {setup_voice(talk, n, yes)}.")
@@ -3093,6 +3122,29 @@ def cmd_software(cfg: dict, action: str, names: list[str], yes: bool = False) ->
             print(failed[-1])
     if failed:
         raise AiError("; ".join(failed))
+
+
+def setup_train(train, way: str, yes: bool) -> str:
+    """PyTorch for training (trainkit.py), the build picked for this PC, waiting until it is there. Returns how it went."""
+    import trainkit
+    it = train.item(way)
+    if it["installed"] and not it["better"]:
+        return "already installed"
+    if not it["can"]:
+        raise trainkit.KitError(it["why"])
+    if not yes and not ask(f"Download PyTorch {trainkit.TORCH} ({it['build_label']} build, about {it['mb'] / 1000:.1f} GB, from download.pytorch.org "
+                           "and PyPI, every file checked)?", True):
+        return "skipped"
+    said = [""]
+
+    def say(t):
+        if t != said[0]:
+            print(t)
+            said[0] = t
+    j = train.install(way, wait=True, say=say)
+    if j["state"] != "done":
+        raise trainkit.KitError(j["error"] or "it stopped before the end")
+    return f"installed (PyTorch {it['build_label']} build)"
 
 
 def setup_voice(talk, name: str, yes: bool) -> str:

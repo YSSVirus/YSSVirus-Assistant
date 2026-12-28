@@ -26,7 +26,7 @@ NAME_RX = re.compile(r"^[a-z0-9][a-z0-9._-]{0,39}$")
 REPO_RX = re.compile(r"^[A-Za-z0-9][\w.-]{0,95}/[\w.-]{1,96}$")
 FLAG_RX = re.compile(r"^-{1,2}[A-Za-z][\w-]*$")
 OLLAMA_RX = re.compile(r"^(?:[a-z0-9][a-z0-9._-]{0,63}/)?[a-z0-9][a-z0-9._-]{0,63}(?::[A-Za-z0-9][\w.-]{0,63})?$")
-SOURCES = ("repo", "ollama", "url")  # where a model's files come from: exactly one per [models.x]
+SOURCES = ("repo", "ollama", "url", "local")  # where a model's files come from: exactly one per [models.x]
 MAX_BACKUPS_LISTED = 50
 
 # field -> (type, *limits). Only these keys are written from the app; any other key already in a section stays.
@@ -42,6 +42,7 @@ MODEL_FIELDS = {
     "repo": ("repo",),
     "ollama": ("ollama",),
     "url": ("url",),
+    "local": ("local",),
     "quant": ("str", 120),
     "context": ("int", 512, 1048576),
     "gpu_layers": ("int", 0, 999),
@@ -131,6 +132,10 @@ def clean_value(kind: str, field: str, v, models: dict):
         if u.scheme != "https" or not u.hostname or not u.path.lower().endswith(".gguf") or len(v) > 2000 \
                 or any(c in v for c in "\x00\r\n ") or u.username or u.password:
             raise ConfigError("a download link must be an https address of one .gguf file")
+        return v.strip()
+    if t == "local":
+        if not isinstance(v, str) or not NAME_RX.match(v.strip()):
+            raise ConfigError("a model made on this PC is named like a model: small letters, digits, dots and dashes")
         return v.strip()
     if t == "args":
         if not isinstance(v, list) or len(v) > 64:

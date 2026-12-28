@@ -192,7 +192,7 @@ class Endpoint(common.Env):
 class SameNames(unittest.TestCase):
     def test_the_setup_window_offers_what_the_library_knows(self):
         text = (ROOT / "installer" / "setup-gui.ps1").read_text(encoding="utf-8-sig")
-        offered = set(re.findall(r"Add-Extra '([a-z]+)'", text))
+        offered = set(re.findall(r"Add-Extra '([a-z_]+)'", text))
         self.assertEqual(offered, set(software.SOFTWARE) - {"docker"})
 
 

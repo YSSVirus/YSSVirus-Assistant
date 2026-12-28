@@ -53,6 +53,8 @@ import projectmap  # noqa: E402  (what the assistant remembers about a project f
 import memory  # noqa: E402  (long-term memory: a search index of chats, shared files and the activity log)
 import notify  # noqa: E402  (phone notifications through ntfy when an answer finishes)
 import voice  # noqa: E402  (talking to the assistant: speech to text with whisper.cpp on this PC)
+import trainkit  # noqa: E402  (PyTorch for training, the build picked for this PC)
+import training  # noqa: E402  (training models on this PC: trainer.py runs in its own process)
 import chains  # noqa: E402  (saved chains of AI steps, and the settings for calling other AIs)
 import lab  # noqa: E402  (Model Lab: presets, tests, suites, datasets)
 import labpack  # noqa: E402  (the Lab's ready-made benchmark tests)
@@ -104,7 +106,8 @@ AUDIT = {"/api/login": ("signin", "sign in"), "/api/logout": ("signin", "sign ou
          "/api/models": ("model", "models"),
          "/api/tools/live/settings": ("system", "live browser settings"),
          "/api/tools/library": ("system", "software library"),
-         "/api/voice": ("system", "voice")}
+         "/api/voice": ("system", "voice"),
+         "/api/training": ("training", "training")}
 # These endpoints carry big texts (system prompts, scripts, headers that may hold keys): only these keys are logged.
 AUDIT_KEYS = {"/api/config": ("kind", "name", "rename_from", "new", "backup", "link"),
               "/api/notify": ("on", "when", "min_seconds", "title", "errors", "server", "new_topic"),
@@ -114,7 +117,8 @@ AUDIT_KEYS = {"/api/config": ("kind", "name", "rename_from", "new", "backup", "l
               "/api/tools/library": ("action", "names", "function", "on"),
               "/api/templates": ("action", "id", "kind", "on", "name", "to", "folder"),
               "/api/words": ("action", "from", "to"),
-              "/api/voice": ("action", "model", "threads")}
+              "/api/voice": ("action", "model", "threads"),
+              "/api/training": ("action", "id", "name", "size", "way", "steps", "parent", "on")}
 SERVER_KIND = {"use": "connection", "forget": "connection", "share": "connection", "link": "access",
                "setup": "model", "setup_cancel": "model",
                "load": "model", "unload": "model", "idle": "model", "shortcuts": "system", "shutdown": "system",
@@ -206,10 +210,14 @@ class Gateway:
         self.mem_settle = 2.0  # seconds to let a burst of saves settle before indexing
         self.notifier = notify.Notifier(self.data_dir)  # Settings -> Phone notifications
         self.voice = voice.Voice(self.data_dir, ctl.HOME, ctl)  # Settings -> Voice (speech to text on this PC)
-        # Settings -> Software library: the extra tools, Docker and voice, picked by a person
+        # Training (Model Comparison & Training → Train a model): PyTorch only once a person picked Fast or Simple
+        self.trainkit = trainkit.TrainKit(ctl.HOME, self.data_dir)
+        self.training = training.Training(self, self.trainkit)
+        # Settings -> Software library: the extra tools, Docker, voice and training, picked by a person
         self.library = software.Library(self.live.kits, self.voice, lambda: ctl.open_console(["docker", "setup"]),
                                         lambda start: sandbox.ensure_docker() if start else sandbox.status()["linux"]["ok"],
-                                        lambda: any(p.is_file() for p in sandbox.docker_paths()) or sandbox.status()["linux"]["ok"])
+                                        lambda: any(p.is_file() for p in sandbox.docker_paths()) or sandbox.status()["linux"]["ok"],
+                                        train=self.trainkit)
         # Gmail ([gmail] on; GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in .env): each person connects their own
         self.gmail = gmail.Gmail(self.data_dir, *self.google_client(), on=bool((cfg.get("gmail") or {}).get("on", True)))
         self.max_body = int(srv.get("max_upload_mb", 25)) * 2**20
@@ -2798,6 +2806,8 @@ def make_handler(gw: Gateway):
                 return self.projects_api(path)
             if path == "/api/notify" or path.startswith("/api/notify/"):
                 return self.notify_api(path)
+            if path == "/api/training" or path.startswith("/api/training/"):
+                return self.training_api(path)
             if path == "/api/voice" or path.startswith("/api/voice/"):
                 return self.voice_api(path, query)
             if path == "/api/lab" or path.startswith("/api/lab/"):
@@ -4061,6 +4071,45 @@ def make_handler(gw: Gateway):
                 return self.error(404, "not_found", f"that can't be read: {e.strerror or e}")
             show = gw.shows.give(folder, (me or {}).get("name") or "", only, ok=lambda f: gw.tool_scope(me).check(f))
             return self.send_json(200, {"show": show, "files": files, "count": n, "folder": str(folder)})
+
+        def training_api(self, path: str):
+            """Model Comparison & Training → Train a model. Admins only; starting and installing only on this PC itself,
+            stopping from any device (taking away is always easy)."""
+            m, me, local = self.command, self.me() or {}, self.local_trusted()
+            if me.get("role") != "admin" or me.get("via") == "setup":
+                return self.error(403, "admin_only", "only an admin can train models")
+            t = gw.training
+            try:
+                if m == "GET":
+                    rid = path[len("/api/training/"):] if path.startswith("/api/training/") else ""
+                    return self.send_json(200, t.detail(rid) if rid else {**t.view(), "can_edit": local})
+                if m != "POST":
+                    return self.error(405, "method", "GET or POST")
+                data, good = self.read_json()
+                if not good:
+                    return
+                data = data if isinstance(data, dict) else {}
+                act, who = data.get("action"), {**me, "owner": me.get("owner")}
+                if act not in ("stop", "view") and not local:
+                    return self.error(403, "local_only", "training is started and changed on this PC itself (stopping works from any device)")
+                if act == "start":
+                    out = t.start(data, who)
+                elif act == "resume":
+                    out = t.resume(str(data.get("id")), who)
+                elif act == "stop":
+                    out = t.stop(str(data.get("id")), who)
+                elif act == "use":
+                    out = t.use_in_chats(str(data.get("id")), who)
+                elif act == "archive":
+                    out = t.archive(str(data.get("id")), bool(data.get("on", True)))
+                elif act == "way":
+                    gw.trainkit.choose(str(data.get("way")))
+                    out = t.view()
+                else:
+                    return self.error(400, "bad_action", "unknown action")
+                return self.send_json(200, out)
+            except (training.TrainError, trainkit.KitError) as e:
+                return self.error(400, "training", str(e))
 
         def library_api(self):
             """Settings -> Software library: what the assistant can do, the software that needs, installing it (fixed, checked

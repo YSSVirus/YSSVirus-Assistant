@@ -10,7 +10,7 @@ Everything YSSLabs is built on: what it's for, which version, where it comes fro
 - [What needs what](#what-needs-what)
 - [In the Setup file](#in-the-setup-file): [Python](#python) · [Web page libraries](#web-page-libraries)
 - [Needed to chat](#needed-to-chat): [llama.cpp](#llamacpp) · [A model](#a-model) · [Visual C++ runtime](#visual-c-runtime)
-- [Optional tools](#optional-tools): [Docker Desktop](#docker-desktop) · [Sandbox](#sandbox-image) · [Isolated browser](#isolated-browser) · [Node.js](#nodejs) · [CAD tools](#cad-tools) · [Ghidra](#ghidra) · [Video tools](#video-tools) · [Speech to text](#speech-to-text) · [Natural voice](#natural-voice) · [Windows Sandbox](#windows-sandbox)
+- [Optional tools](#optional-tools): [Docker Desktop](#docker-desktop) · [Sandbox](#sandbox-image) · [Isolated browser](#isolated-browser) · [Node.js](#nodejs) · [CAD tools](#cad-tools) · [Ghidra](#ghidra) · [Video tools](#video-tools) · [Speech to text](#speech-to-text) · [Natural voice](#natural-voice) · [Training: PyTorch](#training-pytorch) · [Windows Sandbox](#windows-sandbox)
 - [Online services](#online-services-all-optional)
 - [Model comparison question sets](#model-comparison-question-sets)
 - [Only to build it yourself](#only-to-build-it-yourself)
@@ -33,6 +33,7 @@ Everything YSSLabs is built on: what it's for, which version, where it comes fro
 | [Video tools](#video-tools) | Optional (model comparison) | about 90 MB | in Docker | BSD and others |
 | [Speech to text](#speech-to-text) | Optional | about 160 MB | on your PC | MIT |
 | [Natural voice](#natural-voice) | Optional | about 90 MB | on your PC | MIT, with a GPL part |
+| [Training: PyTorch](#training-pytorch) | Optional | 137 MB (Simple) or about 2 to 2.6 GB (Fast) | on your PC | BSD-3-Clause, with NVIDIA's terms for Fast |
 
 Install any of the optional ones in Setup, later under **Settings → Software library**, or with `ai software setup <name>`.
 
@@ -49,6 +50,7 @@ flowchart LR
   Docker --> Node["Node.js"]
   Browser --> CAD["CAD tools"]
   Browser --> Media["Video tools"]
+  App -. optional .-> Torch["PyTorch<br/>(Fast or Simple)"]
 ```
 
 | To do this | You need |
@@ -61,6 +63,7 @@ flowchart LR
 | Look inside programs | Docker Desktop, Ghidra |
 | Talk to it / hear answers | Speech to text / Natural voice |
 | Model comparison tests with video and 3D | Docker Desktop, isolated browser, video tools |
+| Train and make models | Training: Fast or Training: Simple (either one) |
 
 This list lives in [`app/software.py`](../app/software.py).
 
@@ -227,6 +230,36 @@ It uses one of [OpenAI's Whisper models](https://github.com/openai/whisper) (MIT
 - Piper's download also contains [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0) and [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
 - Piper's original project is archived: this is its last ready-made Windows version, and it gets no more updates.
 
+### Training: PyTorch
+
+[PyTorch](https://pytorch.org/) **2.14.1** (BSD-3-Clause) trains models on this PC, from scratch or further. It is only downloaded after you pick one of the two ways, in Setup, in **Repo → Tools and functions** or with `ai software setup train_fast` / `train_simple`. Code: [`trainkit.py`](../app/trainkit.py) (picking and installing), [`trainer.py`](../app/trainer.py) (the training itself), [`training.py`](../app/training.py) (runs).
+
+- **Fast** uses the NVIDIA graphics card. The build is picked for your card and driver: cards from the RTX 20 series on, with driver 580 or newer, get CUDA 13.0; older cards back to the GTX 900 series (and newer cards with an older driver from 528.33) get CUDA 12.6, the last build that still runs them. A card or driver no build fits is shown greyed out, with what to update. Less than 2 GB on the card is too little.
+- **Simple** uses the processor and works on any 64-bit Windows PC.
+- Both are the same PyTorch version, so a model trains the same either way and you can switch at any time when both are installed.
+- The files are unpacked into `engine/torch/<fast|simple>/site` next to the app; nothing is installed into Python. A way only counts as installed after PyTorch started from there once (and Fast saw the card).
+- 2.14 is the last PyTorch with CUDA 12 builds. To update: change `TORCH`, `BUILDS` and `DEPS` in [`trainkit.py`](../app/trainkit.py) together, from [download.pytorch.org](https://download.pytorch.org/whl/torch/) and PyPI.
+
+| File | Build | Size | SHA-256 |
+|---|---|---|---|
+| `torch-2.14.1+cu130-cp314-cp314-win_amd64.whl` | CUDA 13.0 | 1,999 MB | `e25757e423be3c107a36d7495fa5aeb021b9ab506457cd7c7e068505f0283ae0` |
+| `torch-2.14.1+cu126-cp314-cp314-win_amd64.whl` | CUDA 12.6 | 2,623 MB | `7297cd4c9cea15d93acb74cae927f5043705fb3570bad9e552adedc9ce2d6a77` |
+| `torch-2.14.1+cpu-cp314-cp314-win_amd64.whl` | processor | 126 MB | `a93db7947d53caab62c2436205a60ddf9c3150c2e09eb9b24610c1c3f4cbaf99` |
+
+From [download.pytorch.org](https://download.pytorch.org/whl/torch/). The CUDA builds contain NVIDIA's CUDA and cuDNN libraries, under [NVIDIA's licence terms](https://docs.nvidia.com/cuda/eula/index.html). What PyTorch needs, from PyPI:
+
+| Package | Version | Size | Licence | SHA-256 |
+|---|---|---|---|---|
+| [filelock](https://pypi.org/project/filelock/4.7.0/) | 4.7.0 | 251 KB | Unlicense | `4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b` |
+| [typing_extensions](https://pypi.org/project/typing_extensions/4.16.0/) | 4.16.0 | 46 KB | PSF-2.0 | `481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8` |
+| [setuptools](https://pypi.org/project/setuptools/84.2.1/) | 84.2.1 | 876 KB | MIT | `ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2` |
+| [sympy](https://pypi.org/project/sympy/1.14.0/) | 1.14.0 | 6,299 KB | BSD-3-Clause | `e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5` |
+| [mpmath](https://pypi.org/project/mpmath/1.4.1/) | 1.4.1 | 568 KB | BSD-3-Clause | `dc4f0ea2304480d4a9a48a94c1020571558ade522b44a6912efac63a586e140f` |
+| [networkx](https://pypi.org/project/networkx/3.7/) | 3.7 | 2,142 KB | BSD-3-Clause | `e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0` |
+| [jinja2](https://pypi.org/project/jinja2/3.1.6/) | 3.1.6 | 135 KB | BSD-3-Clause | `85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67` |
+| [MarkupSafe](https://pypi.org/project/MarkupSafe/3.0.4/) | 3.0.4 | 15 KB | BSD-3-Clause | `c1bc67752d5f21013cfe430df4062441714eab79f65a6a05e01505957e9c35fe` |
+| [fsspec](https://pypi.org/project/fsspec/2026.9.0/) | 2026.9.0 | 222 KB | BSD-3-Clause | `8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f` |
+
 ### Windows Sandbox
 
 [Windows Sandbox](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/) is part of Windows Pro, Enterprise and Education. The assistant can use it to test PowerShell and cmd scripts. Nothing to download; Setup can turn it on.
@@ -265,10 +298,10 @@ Chatting needs none of these. What is sent to each is on the [privacy and securi
 
 ## How downloads are checked
 
-1. **Fixed in the code.** The NVIDIA engine, the browser, Node.js, CAD, Ghidra, video and voice files each have a SHA-256 written in the source. A changed file is refused, even if it comes from the right address.
+1. **Fixed in the code.** The NVIDIA engine, the browser, Node.js, CAD, Ghidra, video, voice and PyTorch files each have a SHA-256 written in the source. A changed file is refused, even if it comes from the right address.
 2. **Checked against the publisher.** Models and other engine builds are compared with the SHA-256 that Hugging Face, Ollama or GitHub publishes.
 3. **Signature.** Docker's installer must be signed by Docker Inc, and Setup's Python by the Python Software Foundation.
-4. **Tried once.** A Docker tool only counts as installed after it has started and worked, locked down as in real use.
+4. **Tried once.** A Docker tool only counts as installed after it has started and worked, locked down as in real use. PyTorch only after it started once.
 5. **Checked again.** The voice programs and the files next to them are compared again before they run.
 
 The exception is the [sandbox image](#sandbox-image), as explained there.
