@@ -31,6 +31,8 @@ export async function runCases(R, M, W, C, app) {
   // ---- diagrams
   ok("labels with brackets are mended", M.mended('flowchart LR\n A[Cost (yearly)] -->|yes (a)| B["ok (b)"]') === 'flowchart LR\n A["Cost (yearly)"] -->|"yes (a)"| B["ok (b)"]', M.mended('flowchart LR\n A[Cost (yearly)] -->|yes (a)| B["ok (b)"]'));
   ok("other shapes stay", M.mended("flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]") === "flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]", M.mended("flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]"));
+  const vl = M.vennLists('venn\n  set A["Cats: quiet, climb, groom themselves"]\n  union A,B["Both"]');
+  ok("a long Venn label becomes a list", vl === 'venn\n  set A["Cats"]\n    text t1["quiet"]\n    text t2["climb"]\n    text t3["groom themselves"]\n  union A,B["Both"]' && M.vennLists(vl) === vl, vl);
   el = show(`${F}mermaid\nvenn\n  set A["Cats"]\n  set B["Dogs"]\n  union A,B["Pets"]\n${F}`);
   document.body.append(el);
   const img = await until(() => el.querySelector(".make-pic img"), 25000);

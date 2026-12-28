@@ -11,12 +11,15 @@ export function initMakes(ctx) { app = ctx; }
 
 /** Told to every model, with or without tools. The same words in every chat: the start of a request must not change. */
 export const MAKES_HINT = `You can always draw diagrams and make files in your answer, also when you have no tools. It needs no permission: nothing is written on the person's computer, the app shows the result with a Download button. Never say you can't make them.
-Diagram: a \`\`\`mermaid block. Use it when they ask for one, or when a picture explains better than words. It knows flowchart, sequenceDiagram, mindmap, timeline, gantt, classDiagram, stateDiagram-v2, erDiagram, pie, xychart-beta, quadrantChart, sankey-beta, journey, kanban, gitGraph and venn. Put labels in quotes, like A["Cost (yearly)"]. A Venn diagram is written like this, one part per line:
+Diagram: a \`\`\`mermaid block. Use it when they ask for one, or when a picture explains better than words. It knows flowchart, sequenceDiagram, mindmap, timeline, gantt, classDiagram, stateDiagram-v2, erDiagram, pie, xychart-beta, quadrantChart, sankey-beta, journey, kanban, gitGraph and venn. Put labels in quotes, like A["Cost (yearly)"]. A Venn diagram is written like this, one part per line, with short labels and at most four items each:
 \`\`\`mermaid
 venn
   set A["Cats"]
+    text a1["Litter box"]
   set B["Dogs"]
-  union A,B["Good pets"]
+    text b1["Need walks"]
+  union A,B["Both"]
+    text c1["Good company"]
 \`\`\`
 File: a block that starts with \`\`\`file and the name, and holds the whole content:
 \`\`\`file budget.xlsx
@@ -58,6 +61,18 @@ export const mended = (code) => (/^\s*(---[\s\S]*?---\s*)?(%%.*\n\s*)*(flowchart
   ? code.replace(/(\b[\w-]+)(\[|\{)(?![[({/\\"|])([^\]}"\n]*[()&<>;:#,'][^\]}"\n]*)(\]|\})(?![\]})])/g, (all, id, a, text, z) => ((a === "[") === (z === "]") ? `${id}${a}"${text.trim()}"${z}` : all))
     .replace(/\|(?!")([^|"\n]*[()[\]{}][^|"\n]*)\|/g, "|\"$1\"|") : code);
 
+/** A Venn circle with a whole sentence as its label ("Cats: quiet, climb, …") runs over the others: its parts go below its name. */
+export function vennLists(code) {
+  if (!/^\s*venn\b/.test(code) || /^\s*text\s/m.test(code)) return code;
+  let n = 0;
+  return code.split("\n").map((line) => {
+    const m = /^(\s*)((?:set|union)\s[^["]*)\["([^":]{1,40}):\s*([^"]{16,})"\](.*)$/.exec(line);
+    if (!m) return line;
+    const items = m[4].split(/\s*[,;]\s*/).filter(Boolean), few = items.length > 5 ? [...items.slice(0, 4), `and ${items.length - 4} more`] : items;
+    return [`${m[1]}${m[2]}["${m[3].trim()}"]${m[5]}`, ...few.map((x) => `${m[1]}  text t${++n}["${x}"]`)].join("\n");
+  }).join("\n");
+}
+
 function drawOnce(code, dark) {
   return box().then(() => new Promise((ok, no) => {
     const id = ++count;
@@ -72,7 +87,7 @@ function drawOnce(code, dark) {
 
 /** A diagram as {svg, w, h, type}. Its text comes from a model: tried as it is, then with the usual slips mended. */
 export async function drawDiagram(code, dark = isDark()) {
-  const text = String(code).trim().replace(/^venn-beta\b/, "venn"), key = `${dark ? "d" : "l"}|${text}`;
+  const text = vennLists(String(code).trim().replace(/^venn-beta\b/, "venn")), key = `${dark ? "d" : "l"}|${text}`;
   if (drawn.has(key)) return drawn.get(key);
   let got;
   try { got = await drawOnce(text, dark); } catch (e) {
