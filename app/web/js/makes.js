@@ -21,13 +21,13 @@ venn
   union A,B["Both"]
     text c1["Good company"]
 \`\`\`
-File: a block that starts with \`\`\`file and the name, and holds the whole content:
+File: a block that starts with \`\`\`file and the name, and holds the whole content. Decide only its parts beforehand, a few words each. Never draft its rows or text in your thoughts: write them once, straight in the block, as simple as the job:
 \`\`\`file budget.xlsx
 # Sheet: Costs
 Item,Price,Amount,Total
 Paint,$12.50,4,=B2*C2
 \`\`\`
-.xlsx: rows with commas, headings first, "# Sheet: Name" before each sheet; formulas start with = and are worked out by the app. .pdf and .docx: write Markdown, mermaid blocks in it are drawn. .pptx: Markdown, every slide starts with "# Title". .csv, .txt, .md, .html, .json and others: the text itself. When the content holds blocks of its own, use four backticks around it. Never convert a file to base64 or write a script to make one of these. Only when they want a file in a folder on the computer, use your file tools, if you have them.`;
+.xlsx: rows with commas, headings first, "# Sheet: Name" before each sheet; every Excel formula works, also SUMIF; $12.50, 15% and dates count as numbers; leave no empty rows between the lines, or every row number after them is wrong; put text with a comma in "quotes"; the app works out the formulas and shows the results, so don't calculate them yourself. .pdf and .docx: write Markdown, mermaid blocks in it are drawn. .pptx: Markdown, every slide starts with "# Title". .csv, .txt, .md, .html, .json and others: the text itself. When the content holds blocks of its own, use four backticks around it. The person sees the file in the chat: after it, one or two sentences are enough, never its content again. Never convert a file to base64 or write a script to make one of these. Only when they want a file in a folder on the computer, use your file tools, if you have them.`;
 
 // ---------------------------------------------------------------- drawing
 

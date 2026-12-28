@@ -4,6 +4,9 @@ A template is a "role" (how the assistant works: a system prompt for a chat or a
 A person's own are in data/templates/<person>.json. The ready-made ones can't be changed: "change" makes a copy of its own.
 A deleted one stays in the file under `removed`.
 
+Folders: an own template is in the folder its `cat` names. A ready-made one can be put in a folder too (`filed`); it stays in its
+own group as well. `folders` keeps the names, so an empty folder stays. Deleting a folder never deletes what is in it.
+
 Profiles: `resolve` turns a profile's system prompt into the text that is used. "@code" stands for a base template, and the
 one-line prompts that profiles came with until v82 stand for the base that replaced them, so config.toml needn't change.
 
@@ -27,6 +30,7 @@ MAX_TEXT = 20000    # as long as a system prompt may be (config_edit.py)
 MAX_TITLE = 80
 MAX_WHAT = 160
 MAX_CAT = 40
+MAX_FOLDERS = 100
 BASE_IDS = tuple(x[0] for x in prompts_ready.BASE)
 OWN_CAT = "My templates"
 
@@ -88,7 +92,18 @@ def _read(data_dir: Path, person: str) -> dict:
     if not isinstance(d, dict):
         raise TemplateError(f"your saved templates can't be read ({p.name}); nothing was changed")
     own = [t for t in d.get("own") or [] if isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("text"), str)]
-    return {**d, "own": own, "stars": [s for s in d.get("stars") or [] if isinstance(s, str)], "removed": d.get("removed") or []}
+    return {**d, "own": own, "stars": [s for s in d.get("stars") or [] if isinstance(s, str)], "removed": d.get("removed") or [],
+            "folders": [f for f in d.get("folders") or [] if isinstance(f, str) and f],
+            "filed": {k: v for k, v in (d.get("filed") if isinstance(d.get("filed"), dict) else {}).items() if k in READY and isinstance(v, str) and v}}
+
+
+def _folders(d: dict) -> list[str]:
+    """Every folder, also one that only a template names, by name."""
+    names = {}
+    for f in [*d["folders"], *d["filed"].values(), *(str(t.get("cat") or "") for t in d["own"])]:
+        if f and f != OWN_CAT:
+            names.setdefault(f.casefold(), f)
+    return sorted(names.values(), key=str.casefold)
 
 
 def _write(data_dir: Path, person: str, d: dict) -> None:
@@ -104,10 +119,13 @@ def listing(data_dir: Path, person: str) -> dict:
     try:
         d = _read(data_dir, person)
     except TemplateError as e:   # the ready-made ones still work
-        d, error = {"own": [], "stars": []}, str(e)
+        d, error = {"own": [], "stars": [], "folders": [], "filed": {}}, str(e)
     stars = set(d["stars"])
-    own = [{k: t.get(k, "") for k in ("id", "kind", "cat", "title", "what", "text", "from")} | {"mine": True} for t in d["own"]]
-    return {"templates": [{**t, "star": t["id"] in stars} for t in own + list(READY.values())], "base": list(BASE_IDS),
+    folders = _folders(d)
+    real = {f.casefold(): f for f in folders}
+    own = [{k: t.get(k, "") for k in ("id", "kind", "cat", "title", "what", "text", "from")} | {"mine": True, "folder": real.get(str(t.get("cat") or "").casefold(), "")} for t in d["own"]]
+    given = [{**t, "folder": real.get(d["filed"].get(t["id"], "").casefold(), "")} for t in READY.values()]
+    return {"templates": [{**t, "star": t["id"] in stars} for t in own + given], "base": list(BASE_IDS), "folders": folders,
             **({"error": error} if error else {})}
 
 
@@ -128,8 +146,27 @@ def _text(v, what: str, most: int, line: bool = True, need: bool = True) -> str:
     return v
 
 
+def _known(d: dict, name: str) -> str:
+    """The folder as it is written, whatever the capitals."""
+    got = next((f for f in _folders(d) if f.casefold() == name.casefold()), None)
+    if got is None:
+        raise TemplateError(f"there is no folder “{name}”")
+    return got
+
+
+def _new_name(d: dict, name, but: str = "") -> str:
+    name = _text(name, "the folder's name", MAX_CAT)
+    taken = {f.casefold() for f in _folders(d) if f != but} | {OWN_CAT.casefold(), "starred"}
+    if name.casefold() in taken:
+        raise TemplateError(f"there is already a folder “{name}”")
+    if not but and len(_folders(d)) >= MAX_FOLDERS:
+        raise TemplateError(f"you have {MAX_FOLDERS} folders; delete one first")
+    return name
+
+
 def change(data_dir: Path, person: str, data: dict) -> dict:
-    """save (new, or `id` of an own one), delete, star. Returns the new listing; `id` is the one that was saved."""
+    """save (new, or `id` of an own one), delete, star, move (into `folder`, "" = out of it), and folder_new, folder_rename (`to`),
+    folder_delete by `name`. Returns the new listing; `id` is the one that was saved."""
     act = data.get("action")
     with _lock:
         d = _read(data_dir, person)
@@ -163,6 +200,29 @@ def change(data_dir: Path, person: str, data: dict) -> dict:
             if tid not in own and tid not in READY:
                 raise TemplateError("there is no such template")
             d["stars"] = [s for s in d["stars"] if s != tid] + ([tid] if data.get("on") else [])
+        elif act == "move":
+            to = _text(data.get("folder"), "the folder", MAX_CAT, need=False)
+            to = _known(d, to) if to else ""
+            if tid in own:
+                own[tid]["cat"] = to or OWN_CAT
+            elif tid in READY:
+                d["filed"].pop(tid, None)
+                if to:
+                    d["filed"][tid] = to
+            else:
+                raise TemplateError("there is no such template")
+        elif act == "folder_new":
+            _new_name(d, data.get("name"))
+            d["folders"].append(_text(data.get("name"), "the folder's name", MAX_CAT))
+        elif act in ("folder_rename", "folder_delete"):
+            old = _known(d, _text(data.get("name"), "the folder's name", MAX_CAT))
+            new = _new_name(d, data.get("to"), old) if act == "folder_rename" else ""
+            same = lambda f: str(f or "").casefold() == old.casefold()  # noqa: E731
+            d["folders"] = [f for f in d["folders"] if not same(f)] + ([new] if new else [])
+            d["filed"] = {k: new if same(v) else v for k, v in d["filed"].items() if new or not same(v)}
+            for t in d["own"]:
+                if same(t.get("cat")):
+                    t["cat"] = new or OWN_CAT
         else:
             raise TemplateError("unknown action")
         _write(data_dir, person, d)

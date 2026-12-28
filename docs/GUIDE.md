@@ -341,6 +341,20 @@ ai memory rebuild | unforget | on | off     # --user NAME for someone else's
 
 Settings in `[memory]` of `config.toml` (`on`, `recall_snippets`, `recall_chars`, `max_file_mb`, `sources`).
 
+### Network: how your chats connect
+
+The network button at the bottom of the chat list shows your chats as points, joined to what they have in common: the AIs that answered, the tools they used, files, projects and subjects.
+
+- Drag to turn it, scroll or pinch to zoom, Shift and drag to move it. **Flat** lays it down, which is easier to read.
+- Click a point to see everything it is connected to, and open a chat from there. The list beside it has the same information, and you can search it.
+- **Replay how it grew** plays it from your first chat until now; the slider stops at any day.
+- The buttons at the top hide or show a kind of point.
+- Everything is worked out on your PC from chats you already have. No AI is used, and nothing extra is stored. Subjects are words that come up in several chats, so a few will say little.
+
+### How a chat looks
+
+Questions and answers follow one line, with a point for each turn that lights up while the AI works. *Settings → Appearance → Chat look* switches to speech bubbles, and has the theme, text size and spacing too.
+
 ### Diagrams and files to download
 
 Ask for a diagram or a file in any chat, with any model, also one that can't use tools.
@@ -372,6 +386,11 @@ Click the book beside the message box, type `/` in an empty message, or open **L
 - **Roles** set how the assistant works: use one in this chat, for a profile, or for a step of a chain. The four *Base* roles are what
   the profiles use.
 - **Your own:** *New* or *Change a copy*, with blanks like `{{What it is}}`. Star the ones you use most. Everyone has their own.
+- **Folders:** make your own with the folder button (or *New folder* among the icons). Put a template in one by dragging it there, or
+  open it and choose the folder; that works for ready-made ones too, which stay in their own group as well. Deleting a folder never
+  deletes what is in it.
+- **List or icons:** the two buttons beside the group switch between a list with the chosen template next to it, and folders with
+  icons like a file window. The app remembers which you use.
 
 A profile whose instructions are still the old one-line text uses the new base role without its settings changing. Instructions you
 wrote yourself are never touched.

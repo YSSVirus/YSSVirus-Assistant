@@ -172,11 +172,15 @@ class Gateway(Env):
         self.assertEqual(self.req(url + "/api/users", headers=kid)[0], 403)
         self.assertEqual(self.req(url + "/api/server", {"action": "unload"}, headers=kid)[0], 403)
         # each person has their own chats; the owner keeps the original folder
-        chat = {"id": "kidchat-01", "title": "kid's", "messages": [], "updated": 1}
+        chat = {"id": "kidchat-01", "title": "kid's", "messages": [{"role": "user", "content": "hello"}], "updated": 1}
         self.assertEqual(self.req(url + "/api/chats/kidchat-01", chat, method="PUT", headers=kid)[0], 200)
         self.assertEqual([c["id"] for c in self.req(url + "/api/chats", headers=kid)[2]], ["kidchat-01"])
         self.assertEqual(self.req(url + "/api/chats")[2], [])
         self.assertEqual(self.req(url + "/api/chats/kidchat-01")[0], 404)
+        # the network view: each person sees only their own chats, and nobody without signing in
+        self.assertEqual([n["chat"] for n in self.req(url + "/api/network", headers=kid)[2]["nodes"] if n["k"] == "chat"], ["kidchat-01"])
+        self.assertEqual([n for n in self.req(url + "/api/network")[2]["nodes"] if n["k"] == "chat"], [])
+        self.assertEqual(self.req(url + "/api/network", headers=LAN)[0], 401)
         self.assertTrue((self.tmp / "data" / "chats" / "users" / "kid" / "kidchat-01.json").exists())
         # disabling signs them out at once
         self.req(url + "/api/users", {"action": "update", "username": "kid", "disabled": True})

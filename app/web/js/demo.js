@@ -98,6 +98,7 @@ const REPLIES = [
 
 export class DemoApi {
   // the template library (promptlib.py): a few of them
+  _folders = ["Game ideas"];
   _templates = [
     { id: "general", kind: "role", cat: "Base", title: "All-round assistant", what: "The base for everyday questions, writing and work with files", text: "You are a capable, honest assistant running privately on the person's own computer.\n\n- Give the answer first." },
     { id: "code", kind: "role", cat: "Base", title: "Senior engineer", what: "The base for writing, fixing and testing code; tests before it says done", text: "You are a senior software engineer. Your work counts when it runs and does what was asked." },
@@ -105,6 +106,16 @@ export class DemoApi {
     { id: "game-small", kind: "task", cat: "Games", title: "Make a small game", what: "One idea, playable and tested", text: "Make a small game for the browser: {{The idea|a cat that jumps over robot vacuums}}\n\nLook and mood: {{How it should look|cosy}}\n\nPlay it yourself before you say it is done." },
   ].map((t) => ({ ...t, star: false }));
   _words = [{ id: 1, from: "English", to: "Spanish (Mexico)", term: "car", said: "carro", note: "everyday word" }];
+  async network() {
+    const day = 864e5, now = Date.now(), nodes = [], links = [], add = (k, n, w, at, more) => nodes.push({ id: `${k}:${n}`, k, n, w, at, ...more }) - 1;
+    const ai = ["chat-8b", "code-14b"].map((n) => add("ai", n, 20, now - 40 * day)), tool = ["read_file", "edit_file", "web_search", "browser"].map((n) => add("tool", n, 12, now - 38 * day));
+    const topic = ["garden", "camera", "server", "recipes", "python"].map((n) => add("topic", n, 6, now - 37 * day));
+    for (let i = 0; i < 24; i++) {
+      const at = now - (36 - i * 1.5) * day, c = add("chat", ["Plan the garden", "Fix the server script", "Dinner ideas", "Camera settings", "Python tips", "Weekend trip"][i % 6] + (i > 5 ? ` ${Math.floor(i / 6) + 1}` : ""), 2 + i % 7, at, { chat: `demo${i}`, updated: at });
+      links.push([c, ai[i % 2], 3], [c, tool[i % 4], 2], [c, topic[i % 5], 2], [c, topic[(i * 3 + 1) % 5], 1]);
+    }
+    return { nodes, links: links.filter(([a, b], i) => links.findIndex(([x, y]) => x === a && y === b) === i), chats: 24 };
+  }
   async words(q = "") { const l = this._words.filter((w) => `${w.term} ${w.said} ${w.to}`.toLowerCase().includes(q.toLowerCase())); return { pairs: [{ from: "English", to: "Spanish (Mexico)", count: this._words.length }], words: l, found: l.length, rules: [{ id: 1, lang: "Spanish (Mexico)", text: "Say usted to customers" }] }; }
   async wordsAction(b) {
     if (b.action === "add") for (const i of b.items || []) this._words.unshift({ id: this._words.length + 1, from: b.from, to: b.to, ...i });
@@ -114,17 +125,20 @@ export class DemoApi {
   async wordsFor(b) { return { text: this._words.filter((w) => b.text.includes(w.term)).map((w) => `${w.from} > ${w.to}: ${w.term} = ${w.said}`).join("\n") }; }
   async makeFile() { throw new Error("Files are made in the real app, not in this preview."); }
   async sheetView(text) { const rows = text.split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(",").map((v) => ({ v }))); return [{ name: "Sheet1", count: rows.length, rows }]; }
-  async templates() { return structuredClone({ templates: this._templates, base: ["general", "code"] }); }
+  async templates() { return structuredClone({ templates: this._templates.map((t) => ({ ...t, folder: t.folder || "" })), base: ["general", "code"], folders: [...this._folders].sort() }); }
   async templatesAction(b) {
     const l = this._templates;
     let id = b.id;
-    if (b.action === "star") l.find((t) => t.id === id).star = !!b.on;
+    if (b.action === "move") l.find((t) => t.id === id).folder = b.folder;
+    else if (b.action === "folder_new") { if (this._folders.includes(b.name)) throw new Error("there is already a folder with that name"); this._folders.push(b.name); }
+    else if (b.action === "folder_rename" || b.action === "folder_delete") { this._folders = this._folders.filter((f) => f !== b.name).concat(b.to || []); for (const t of l) if (t.folder === b.name) t.folder = b.to || ""; }
+    else if (b.action === "star") l.find((t) => t.id === id).star = !!b.on;
     else if (b.action === "delete") this._templates = l.filter((t) => t.id !== id);
     else if (b.action === "save") {
       if (!b.title?.trim()) throw new Error("the name is empty");
       const { action, ...t } = b;
       if (id) Object.assign(l.find((x) => x.id === id), t);
-      else { id = `my-${l.length}`; l.unshift({ ...t, id, cat: t.cat || "My templates", mine: true, star: false }); }
+      else { id = `my-${l.length}`; l.unshift({ ...t, id, cat: t.cat || "My templates", folder: t.cat && t.cat !== "My templates" ? t.cat : "", mine: true, star: false }); }
     }
     return { ...(await this.templates()), id };
   }

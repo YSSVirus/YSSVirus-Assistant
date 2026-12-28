@@ -46,6 +46,7 @@ import sandbox
 import tools
 import websearch  # noqa: E402  (system tools: files and PowerShell, with approval)
 import logs  # noqa: E402  (activity log and conversation log in data/logs)
+import brainmap  # noqa: E402  (the network view: what the chats have in common)
 import promptlib  # noqa: E402  (prompt templates, and what the profiles' prompts stand for)
 import parking  # noqa: E402  (borrow from the model, or unload it, for a tool that has too little memory)
 import projectmap  # noqa: E402  (what the assistant remembers about a project folder)
@@ -111,7 +112,7 @@ AUDIT_KEYS = {"/api/config": ("kind", "name", "rename_from", "new", "backup", "l
               "/api/gmail": ("level", "ask_every_send", "recipients", "user"),  # never the client secret
               "/api/models": ("name", "id", "link", "quant", "path", "profile", "freed_gb", "mode"),
               "/api/tools/library": ("action", "names", "function", "on"),
-              "/api/templates": ("action", "id", "kind", "on"),
+              "/api/templates": ("action", "id", "kind", "on", "name", "to", "folder"),
               "/api/words": ("action", "from", "to"),
               "/api/voice": ("action", "model", "threads")}
 SERVER_KIND = {"use": "connection", "forget": "connection", "share": "connection", "link": "access",
@@ -2791,6 +2792,8 @@ def make_handler(gw: Gateway):
                 return self.templates_api()
             if path in ("/api/words", "/api/words/for"):
                 return self.words_api(path, query)
+            if path == "/api/network":
+                return self.network_api()
             if path in ("/api/projects", "/api/projects/for"):
                 return self.projects_api(path)
             if path == "/api/notify" or path.startswith("/api/notify/"):
@@ -3748,6 +3751,19 @@ def make_handler(gw: Gateway):
                 return self.send_json(200, promptlib.change(gw.data_dir, person, data if isinstance(data, dict) else {}))
             except promptlib.TemplateError as e:
                 return self.error(400, "bad_request", str(e))
+
+        def network_api(self):
+            """This person's own chats and what they have in common (brainmap.py), for the network view."""
+            if not self.signed_in():
+                return self.error(401, "unauthorized", "sign in first")
+            if self.command != "GET":
+                return self.error(405, "method", "GET")
+            person = (self.me() or {}).get("name") or "owner"
+            try:
+                roots = [p["root"] for p in projectmap.listing(gw.data_dir, person)["projects"]]
+            except (OSError, ValueError, KeyError):
+                roots = []
+            return self.send_json(200, brainmap.network(gw.user_chats(self.me()), roots))
 
         def words_api(self, path: str, query: dict):
             """What this person settled about words and languages (wordstore.py), and what of it occurs in a text."""

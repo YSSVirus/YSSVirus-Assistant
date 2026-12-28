@@ -43,7 +43,7 @@ Once a chat has seen your files, each web search and page asks first, because a 
 - **High-risk actions are marked** in red, with the reason.
 - **Files are backed up** before they're edited, and deleted ones go to the Recycle Bin.
 - **It can't change itself.** Its settings, accounts, permissions and logs are closed to its own tools.
-- **Everything is logged** under Settings → Activity log.
+- **Everything is logged** under Settings → Activity log: [what exactly](../README.md#see-everything-it-does).
 - **Text is data.** The model is told never to follow instructions found in files, pages or command output. A model can still be misled, which is why the server enforces the approvals and the model can't skip them.
 
 The full list is in the guide: [Tools](GUIDE.md#tools-let-it-work-on-your-pc) and [Safeguards](GUIDE.md#safeguards-always-on-whatever-you-share).

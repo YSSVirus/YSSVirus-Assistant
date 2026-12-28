@@ -192,5 +192,47 @@ class Sheets(unittest.TestCase):
             M.sheets(",".join("a" * 600))
 
 
+class Conditions(unittest.TestCase):
+    def test_sumif_and_friends(self):
+        head = "# Sheet: A\nCat,Item,Cost\nFood,\"Dinner, two\",$60\nfood,Lunch,$40\nFuel,,$25\n"
+        def last(f):
+            return M.view(head + 'Out,,"' + f.replace('"', '""') + '"\n')[0]["rows"][-1][-1]["v"]
+        self.assertIn("100", last('=SUMIF(A2:A4,"Food",C2:C4)'))
+        self.assertIn("100", last('=SUMIF($A$2:$A$4,A2,$C$2:$C$4)'))
+        self.assertIn("2", last('=COUNTIF(A:A,"food")'))
+        self.assertIn("100", last('=SUMIF(C2:C4,">30")'))
+        self.assertIn("50", last('=AVERAGEIF(A2:A4,"Food",C2:C4)'))
+        self.assertTrue(last('=SUMIF(A2:A4,"F*",C2:C4)').startswith("="))    # left to Excel
+        self.assertTrue(last('=SUM(C:C)').startswith("="))                    # goes in circles
+
+
+class LostRows(unittest.TestCase):
+    """Seen with a real model (2026-12-27): it counted empty rows between the groups, and didn't write them."""
+    def total(self, text, r, c):
+        return M.view(text)[0]["rows"][r][c]["v"]
+
+    def test_they_go_back_in(self):
+        text = """Item,Cost,Qty,Total
+Fuel,52,1,=B2*C2
+Tolls,14,2,=B3*C3
+Hotel,115,2,=B5*C5
+Tax,2.5,4,=B6*C6
+Dinner,60,1,=B8*C8
+Sum,,,=SUM(D2:D8)"""
+        rows = M.sheets(text)[0][1]
+        self.assertEqual([r[0] for r in rows], ["Item", "Fuel", "Tolls", "", "Hotel", "Tax", "", "Dinner", "Sum"])
+        self.assertEqual((self.total(text, 4, 3), self.total(text, 8, 3)), ("230", "380"))
+
+    def test_what_is_right_or_unclear_stays(self):
+        for text in ("I,B,C,D\na,1,2,=B2*C2\nb,1,2,=B3*C3\n\nc,1,2,=B5*C5",                  # the empty row is there
+                     "I,B,C,D\na,1,2,=B9*C9\nb,1,2,=B9*C9\nc,1,2,=B9*C9",                      # all with one fixed row
+                     "I,B,C,D\na,1,2,\nb,1,2,=B2*C2\nc,1,2,=B3*C3\nd,1,2,=B4*C4",             # with the row before
+                     "I,B,C,D\na,1,2,=B2*C2\nb,1,2,=B4*C4\nc,1,2,=B3*C3",                      # no order that fits
+                     "I,B,C,D\na,1,2,=B2*C2\nb,1,2,=B3*C3\nc,1,2,=B90*C90",                    # far away
+                     "I,B,C\na,1,=B3+C1\nb,1,=B4+C2\nc,1,=B5+C3"):                             # different rows in one formula
+            n = len(text.split("\n"))
+            self.assertEqual(len(M.sheets(text)[0][1]), n, text)
+
+
 if __name__ == "__main__":
     unittest.main()

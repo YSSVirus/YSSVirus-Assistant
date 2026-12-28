@@ -119,7 +119,7 @@ async function load(again = false) {
 async function act(body, said) {
   try { const r = await app.api.wordsAction(body); if (said) toast(typeof said === "function" ? said(r) : said); await load(true); return r; } catch (e) { toast(e.message, { error: true }); return null; }
 }
-export const wordsSummary = () => (info?.pairs.length ? `${info.pairs.reduce((n, p) => n + p.count, 0)} words in ${info.pairs.length} pair${info.pairs.length === 1 ? "" : "s"} of languages` : "Translate any language, and what it learned");
+export const wordsSummary = () => (info?.pairs.length ? `${((n) => `${n} word${n === 1 ? "" : "s"}`)(info.pairs.reduce((n, p) => n + p.count, 0))} in ${info.pairs.length} pair${info.pairs.length === 1 ? "" : "s"} of languages` : "Translate any language, and what it learned");
 
 const pairFields = (from = "", to = "") => [{ id: "from", label: "From", value: from, placeholder: "English" }, { id: "to", label: "Into", value: to, placeholder: "Spanish (Mexico)" }];
 

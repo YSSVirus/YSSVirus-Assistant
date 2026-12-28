@@ -109,5 +109,50 @@ class Over(Env):
         self.assertIn('"@code"', self.cfg_path.read_text(encoding="utf-8"))
 
 
+class Folders(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+
+    def do(self, action, **more):
+        return promptlib.change(self.dir, "me", {"action": action, **more})
+
+    def test_make_fill_rename_and_delete(self):
+        mine = self.do("save", kind="task", title="A", text="x")["id"]
+        r = self.do("folder_new", name="  Work   stuff ")
+        self.assertEqual(r["folders"], ["Work stuff"])                         # an empty one stays
+        self.do("move", id=mine, folder="work STUFF")
+        r = self.do("move", id="code", folder="Work stuff")
+        at = {t["id"]: t for t in r["templates"]}
+        self.assertEqual((at[mine]["folder"], at["code"]["folder"], at["code"]["cat"], at["general"]["folder"]), ("Work stuff", "Work stuff", "Base", ""))
+        r = self.do("folder_rename", name="Work stuff", to="work Stuff")          # only other capitals
+        r = self.do("folder_rename", name="work stuff", to="Job")
+        self.assertEqual(r["folders"], ["Job"])
+        self.assertEqual({t["id"] for t in r["templates"] if t["folder"] == "Job"}, {mine, "code"})
+        r = self.do("folder_delete", name="Job")
+        self.assertEqual(r["folders"], [])
+        self.assertIn(mine, {t["id"] for t in r["templates"]})                    # what was in it stays
+        self.assertFalse([t for t in r["templates"] if t["folder"]])
+
+    def test_what_is_refused(self):
+        self.do("folder_new", name="Work")
+        for a, more in (("folder_new", {"name": "WORK"}), ("folder_new", {"name": "My templates"}), ("folder_new", {"name": " "}), ("folder_new", {"name": "x" * 41}), ("folder_new", {"name": 5}),
+                        ("folder_rename", {"name": "Nope", "to": "a"}), ("folder_rename", {"name": "Work", "to": ""}), ("folder_delete", {"name": "Nope"}),
+                        ("move", {"id": "code", "folder": "Nope"}), ("move", {"id": "nope", "folder": "Work"}), ("move", {"folder": "Work"})):
+            with self.assertRaises(promptlib.TemplateError, msg=(a, more)):
+                self.do(a, **more)
+        self.assertEqual(promptlib.listing(self.dir, "me")["folders"], ["Work"])
+
+    def test_a_file_from_before_and_a_strange_one(self):
+        p = self.dir / "templates" / "me.json"
+        p.parent.mkdir()
+        p.write_text(json.dumps({"own": [{"id": "my-1", "kind": "task", "cat": "My templates", "title": "A", "text": "x"}], "stars": [], "folders": [3, "", "Ok"], "filed": {"code": 7, "gone": "Ok", "general": "Ok"}}), encoding="utf-8")
+        r = promptlib.listing(self.dir, "me")
+        self.assertEqual(r["folders"], ["Ok"])
+        self.assertEqual({t["id"]: t["folder"] for t in r["templates"] if t["folder"]}, {"general": "Ok"})
+
+
 if __name__ == "__main__":
     unittest.main()

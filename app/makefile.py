@@ -531,10 +531,41 @@ def sheets(text: str) -> list[tuple[str, list[list[str]]]]:
         else:
             sep = max(",\t;", key=first.count) if first.count(",") == 0 else ","
             rows = _rows("\n".join(lines), sep)
+        rows = _lost_rows(rows)
         if len(rows) > MAX_ROWS or any(len(r) > MAX_COLS for r in rows):
             raise MakeError(f"a sheet may have {MAX_ROWS:,} rows and {MAX_COLS} columns at most")
         out.append((name, rows))
     return out
+
+
+def _own_row(row: list[str]) -> int | None:
+    """The row its formulas work with, when each is of the kind =C5*D5 (two or more cells, all in one row)."""
+    found = set()
+    for c in row:
+        c = c.strip()
+        if not c.startswith("=") or re.search(r'[:!$"]', c):
+            continue
+        refs = re.findall(r"(?<![A-Za-z0-9_.])([A-Za-z]{1,3})(\d+)(?![\w(])", c)
+        if len({k.upper() for k, _ in refs}) >= 2 and len({n for _, n in refs}) == 1:
+            found.add(int(refs[0][1]))
+    return found.pop() if len(found) == 1 else None
+
+
+def _lost_rows(rows: list[list[str]]) -> list[list[str]]:
+    """A model that plans an empty row between groups counts it in its formulas, and now and then forgets to write it: from there on
+    every line would work with the line below it. The rows go back in, but only when that makes all such formulas right."""
+    want = [_own_row(r) for r in rows]
+    if sum(w is not None for w in want) < 3 or all(w in (None, n) for n, w in enumerate(want, 1)):
+        return rows
+    out, checked = [], []
+    for row, w in zip(rows, want):
+        gap = w - len(out) - 1 if w is not None else 0
+        if 0 < gap <= 3:
+            out += [[""] for _ in range(gap)]
+        out.append(row)
+        if w is not None:
+            checked.append(w == len(out))
+    return out if all(checked) else rows
 
 
 def _rows(text: str, sep: str) -> list[list[str]]:
@@ -620,10 +651,11 @@ def _colnum(s: str) -> int:
 
 
 class Calc:
-    """Works out simple formulas (+ - * / ^ %, comparisons, SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF), so the
+    """Works out simple formulas (+ - * / ^ %, comparisons, SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF,
+    SUMIF, COUNTIF, AVERAGEIF), so the
     numbers show in a preview and in Excel's protected view. What it can't do it leaves to Excel: result() is None then."""
 
-    TOK = re.compile(r"\s*(?:(?P<num>\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(?P<str>\"(?:[^\"]|\"\")*\")|(?P<ref>(?:(?:'(?:[^']|'')+'|[A-Za-z_][\w.]*)!)?\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?(?![\w(]))"
+    TOK = re.compile(r"\s*(?:(?P<num>\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(?P<str>\"(?:[^\"]|\"\")*\")|(?P<ref>(?:(?:'(?:[^']|'')+'|[A-Za-z_][\w.]*)!)?(?:\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3})(?![\w(]))"
                      r"|(?P<fn>[A-Za-z][A-Za-z0-9.]*)\s*(?=\()|(?P<op><=|>=|<>|[-+*/^%&=<>(),]))")
 
     def __init__(self, book: list[tuple[str, list[list[tuple]]]]):
@@ -754,6 +786,9 @@ class Calc:
             sheet = s.strip("'").replace("''", "'").lower()
             if sheet not in self.book:
                 raise ValueError("no such sheet")
+        whole = re.fullmatch(r"([A-Za-z]+):([A-Za-z]+)", text.replace("$", ""))  # A:A is all of column A
+        if whole:
+            text = f"{whole[1]}1:{whole[2]}{max(1, len(self.book[sheet]))}"
         at = [(int(m[2]) - 1, _colnum(m[1])) for m in re.finditer(r"([A-Za-z]+)(\d+)", text.replace("$", ""))]
         if any(r < 0 for r, _ in at):
             raise ValueError("row 0")
@@ -767,7 +802,36 @@ class Calc:
         return [self.cell(sheet, r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
 
     @staticmethod
+    def test(rule):
+        """What the second part of SUMIF and COUNTIF asks for: "Food", 5, ">10". Wildcards are left to Excel."""
+        m = re.fullmatch(r"(<=|>=|<>|=|<|>)?(.*)", rule, re.S) if isinstance(rule, str) else None
+        op, want = (m[1] or "=", m[2].strip()) if m else ("=", rule)
+        if isinstance(want, str):
+            if re.search(r"[*?~]", want):
+                raise ValueError("wildcard")
+            try:
+                want = float(want)
+            except ValueError:
+                want = want.casefold()
+        number = isinstance(want, (int, float))
+        if op in ("=", "<>"):
+            same = lambda v: (isinstance(v, (int, float)) and v == want) if number else ("" if v is None else str(v).casefold()) == want  # noqa: E731
+            return same if op == "=" else lambda v: not same(v)
+        if not number:
+            raise ValueError("not a number")
+        return lambda v: isinstance(v, (int, float)) and {"<": v < want, ">": v > want, "<=": v <= want, ">=": v >= want}[op]
+
+    @staticmethod
     def call(fn: str, args: list):
+        if fn in ("SUMIF", "COUNTIF", "AVERAGEIF"):
+            where, good = args[0] if isinstance(args[0], list) else [args[0]], Calc.test(args[1])
+            what = args[2] if len(args) > 2 and fn != "COUNTIF" else where
+            what = what if isinstance(what, list) else [what]
+            if len(what) != len(where):
+                raise ValueError("different sizes")
+            hits = [w for v, w in zip(where, what) if good(v)]
+            hit = [w for w in hits if isinstance(w, (int, float)) and not isinstance(w, bool)]
+            return len(hits) if fn == "COUNTIF" else sum(hit) if fn == "SUMIF" else sum(hit) / len(hit)
         flat = [v for a in args for v in (a if isinstance(a, list) else [a])]
         nums = [v for v in flat if isinstance(v, (int, float)) and not isinstance(v, bool)]
         if fn == "SUM":

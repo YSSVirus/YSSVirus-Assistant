@@ -1388,7 +1388,8 @@ function attChip(a) {
 const whichEl = (name, what) => h("div.which", {}, h("b", {}, name), ` · ${what}`);
 
 function userEl(m) {
-  return h("div.msg.user", { dataset: { id: m.id } },
+  const said = m.improved?.text || (typeof m.content === "string" ? m.content : "");
+  return h(`div.msg.user${said.length > 220 || said.split("\n").length > 4 ? ".long" : ""}`, { dataset: { id: m.id } },
     m.attachments?.length ? h("div.atts", {}, m.attachments.map(attChip)) : null,
     m.improved?.text ? [whichEl("Improved", "what the AI got"), h("div.bubble", {}, m.improved.text), ...(m.content ? [whichEl("Original", "what you wrote"), h("div.bubble.original", {}, m.content)] : [])]
       : m.planRun ? h("details.bubble.plan-sent", {}, h("summary", {}, `${m.planRun.done?.length ? "Carry on with" : "Start"} the plan · ${m.planRun.plan.phases.length} phases`), h("div", {}, m.content))
@@ -1645,7 +1646,7 @@ async function writeAnswer(m) {
   // swap the placeholder in for a live one: finished rounds of actions on top, the part being written below
   const roundsEl = h("div.rounds");
   const cur = h("div.cur", {}, waitingEl());
-  const el = h("div.msg.ai.last", { dataset: { id: m.id } }, roundsEl, cur);
+  const el = h("div.msg.ai.last.live", { dataset: { id: m.id } }, roundsEl, cur);
   const old = document.querySelector(`#thread .msg[data-id="${m.id}"]`);
   if (old) old.replaceWith(el); else $("#thread").append(el);
   document.querySelectorAll("#thread .msg.last").forEach((x) => x !== el && x.classList.remove("last"));

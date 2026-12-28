@@ -161,6 +161,7 @@ export class Api {
   memorySearch(body) { return this.req("POST", "/api/memory/search", body); }
   templates() { return this.req("GET", "/api/templates", undefined, { timeout: 15000 }); }
   templatesAction(body) { return this.req("POST", "/api/templates", body, { timeout: 15000 }); }
+  network() { return this.req("GET", "/api/network", undefined, { timeout: 60000 }); }
   words(q = "") { return this.req("GET", `/api/words${q ? `?q=${encodeURIComponent(q)}` : ""}`, undefined, { timeout: 15000 }); }
   /** {action: add | known | import | export | remove, ...}: wordstore.py */
   wordsAction(body) { return this.req("POST", "/api/words", body, { timeout: 60000, quiet: body.action === "known" }); }

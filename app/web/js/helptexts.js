@@ -130,6 +130,7 @@ export const HELP = {
   // Look
   "appearance": ["Only for this device.", ""],
   "theme": ["System follows your device's own light or dark setting.", ""],
+  "chat look": ["How a chat is drawn. Signal line: questions and answers follow one line, with a point for each turn that lights up while the AI works. Bubbles: your messages in a bubble on the right.", ""],
   "text size": ["The size of the text in chats and menus.", ""],
   "density": ["Compact puts more on the screen with less space between.", ""],
   "about": ["Versions of the app, this page and the engine. Handy when something doesn't work and you want help.", ""],

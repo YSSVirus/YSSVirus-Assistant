@@ -20,6 +20,7 @@ import { initLiveBrowser } from "./livebrowser.js";
 import { initPerms, openPerms, currentMode, modeOf, risky } from "./perms.js";
 import { initLab, openLab, isAdmin } from "./lab/lab.js";
 import { resourceItems, waits, cancelWait, tellFailed, switchText, restoreText } from "./settings/resources.js";
+import { initNetwork, openNetwork } from "./netview.js";
 import { initModelsPage, openModelsPage } from "./modelpage/models.js";
 import { openTemplates } from "./templates.js";
 import { $, $$, h, icon, iconBtn, chipText, toast, ask, showMenu, closeMenu, menuKeys, copyText, download, uid, dayGroup, greeting, fmtNum, setClockZone } from "./ui.js";
@@ -66,6 +67,7 @@ function applyPrefs() {
   const t = prefs.theme || "system", was = root.dataset.theme;
   root.dataset.theme = t === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : t;
   if (prefs.size && prefs.size !== "m") root.dataset.size = prefs.size; else delete root.dataset.size;
+  if (prefs.chat === "bubbles") root.dataset.chat = "bubbles"; else delete root.dataset.chat;
   if (prefs.compact) root.dataset.compact = ""; else delete root.dataset.compact;
   const dark = root.dataset.theme === "dark";
   $("#theme-btn use").setAttribute("href", dark ? "#i-sun" : "#i-moon");
@@ -335,6 +337,7 @@ function applyStatus() {
   wasState = state;
   $("#lab-btn").hidden = !isAdmin(st) || !app.online;
   $("#models-btn").hidden = !isAdmin(st) || !app.online;
+  $("#net-btn").hidden = !app.online;
   $("#logout-btn").hidden = !st.auth?.required || !!conn.token || ["this_pc", "open"].includes(st.auth?.user?.via);
   updateAttachAvailability();
   app.updateCtx();
@@ -537,6 +540,7 @@ function openChatObj(c, { focus = true } = {}) {
   attachRuns(app.chat); // an answer for this chat still running on the PC: show it
 }
 app.openChat = (c) => openChatObj(c, { focus: false });
+app.openById = (id) => openChat(id);
 
 async function openChat(id) {
   if (app.chat?.id === id) { closeMobileSb(); return; }
@@ -1336,6 +1340,7 @@ function wire() {
   $("#scrim").onclick = () => { closeMobileSb(); if (drawerOpen()) toggleDrawer(false); };
   $("#lab-btn").onclick = () => openLab();
   $("#models-btn").onclick = () => openModelsPage();
+  $("#net-btn").onclick = () => openNetwork(app.chat?.messages?.length ? app.chat.id : undefined);
   app.openModelsPage = openModelsPage;
   $("#theme-btn").onclick = () => app.setPref("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   $("#logout-btn").onclick = () => app.logout();
@@ -1361,6 +1366,7 @@ function wire() {
   initLiveBrowser(app);
   initPerms(app);
   initLab(app);
+  initNetwork(app);
   initModelsPage(app);
   app.openPerms = openPerms;
   initSettings(app);

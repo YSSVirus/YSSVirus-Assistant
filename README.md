@@ -8,28 +8,30 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 
 **[Download the latest release](https://github.com/YSSVirus/YSSLabs/releases/latest)** (Windows and Android) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
 
-![A chat in YSSLabs, with sample data](docs/images/chat.jpg)
+![A chat in YSSLabs, with sample data](docs/images/chat.png)
 
 ## Contents
 
 1. [What makes it different](#what-makes-it-different)
 2. [What it can do](#what-it-can-do)
-3. [What you need](#what-you-need)
-4. [Install](#install)
-5. [First steps](#first-steps)
-6. [Dependencies](#dependencies)
-7. [How it works](#how-it-works)
-8. [Privacy and security](#privacy-and-security)
-9. [Settings and commands](#settings-and-commands)
-10. [Build it yourself](#build-it-yourself)
-11. [What's in this repository](#whats-in-this-repository)
-12. [If something goes wrong](#if-something-goes-wrong)
-13. [Status, licence and credits](#status-licence-and-credits)
+3. [See everything it does](#see-everything-it-does)
+4. [What you need](#what-you-need)
+5. [Install](#install)
+6. [First steps](#first-steps)
+7. [Dependencies](#dependencies)
+8. [How it works](#how-it-works)
+9. [Privacy and security](#privacy-and-security)
+10. [Settings and commands](#settings-and-commands)
+11. [Build it yourself](#build-it-yourself)
+12. [What's in this repository](#whats-in-this-repository)
+13. [If something goes wrong](#if-something-goes-wrong)
+14. [Status, licence and credits](#status-licence-and-credits)
 
 ## What makes it different
 
 - **It tries its own work.** When it changes code, it runs it. For a page or a game it opens a real browser in a sealed-off container, clicks through it and looks at the screen. If it couldn't test something, a line above the answer says so.
-- **It's careful with your PC.** It only sees folders you share, asks before it changes anything, backs up files it edits, and keeps a log you can read. Scripts run in Docker, apart from your files.
+- **You see everything it does.** The model's thinking, every tool, every command and what came back are shown while it works, and kept in logs on your own PC. [What is logged](#see-everything-it-does)
+- **It's careful with your PC.** It only sees folders you share, asks before it changes anything and backs up files it edits. Scripts run in Docker, apart from your files.
 - **It copes with small PCs.** Long chats and big files are condensed instead of cut off. If a tool needs more memory than is free, the app unloads the model, runs the tool, loads the model again and carries on where it was.
 - **You can compare models on your own hardware.** The Model Lab runs the same tasks on several models or settings and shows the actual results (files, 3D models, games), not only scores.
 
@@ -49,14 +51,50 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 | **Voice** | Talk to it and have answers read aloud, all on your PC | [Speech](docs/DEPENDENCIES.md#speech-to-text) and [voice](docs/DEPENDENCIES.md#natural-voice) |
 | **[Memory](docs/GUIDE.md#memory-it-remembers-earlier-chats-without-getting-slower)** | Finds things from earlier chats and keeps an overview of each project | None |
 | **Plans and chains** | Plan a big job together, or hand work from one AI to the next (plan, code, review) | None |
-| **[Prompt library](docs/GUIDE.md#prompt-templates)** | 99 ready-made prompts and roles, plus your own | None |
+| **[Prompt library](docs/GUIDE.md#prompt-templates)** | 99 ready-made prompts and roles, plus your own in folders, as a list or icons | None |
 | **[Model library](docs/GUIDE.md#models-whats-installed-a-library-add-and-remove)** | Models from many makers, checked for unsafe content before loading | None |
 | **[Model Lab](docs/GUIDE.md#model-lab-shape-test-and-compare-models)** | Tests and compares models side by side | [Docker](docs/DEPENDENCIES.md#docker-desktop); [video tools](docs/DEPENDENCIES.md#video-tools) for some tests |
+| **[Network view](docs/GUIDE.md#network-how-your-chats-connect)** | Your chats, AIs, tools, files and subjects as a network you can turn, search and replay | None |
 | **[Schedules](docs/GUIDE.md#schedules-tools-on-a-timer)** | Runs a tool at set times | None |
 | **Google [Calendar](docs/GUIDE.md#google-calendar) and [Gmail](docs/GUIDE.md#gmail-search-read-draft-and-if-you-allow-it-send)** | Reads, drafts, plans or sends, as far as you allow | Your own Google sign-in |
 | **API** | OpenAI-compatible, so other programs can use your model | None |
 
-![The library, where tools and the software they need are switched on](docs/images/library.jpg)
+![The library, where tools and the software they need are switched on](docs/images/library.png)
+
+![The network view: chats, AIs, tools and subjects and what connects them, with sample data](docs/images/network.png)
+
+## See everything it does
+
+You shouldn't have to trust an AI blindly on your own PC. Nothing here happens out of sight: you can follow it live, and look it up afterwards.
+
+![An answer with the model's thinking and each action it took, with sample data](docs/images/actions.png)
+
+| What | Live, in the chat | Kept in the log |
+|---|---|---|
+| **Thinking** | The model's own reasoning, as it writes it. Folded, open or hidden: your choice | The full text, with how long it thought |
+| **Tools** | A card for each one: which tool, on which PC, with what, and the complete result | Who, when, tool, arguments, how long it took, whether it worked, its risk level, and whether you approved it |
+| **Commands and programs** | The exact PowerShell command before it runs, then its output and exit code | The command, exit code, duration and size of the output |
+| **Files** | What it read, and each change line by line | The path and what it asked for. A copy of the old version goes to the backup folder |
+| **Several AIs in a row** | Every step: which AI, what it did, how it ended | Each step with its model, time, thinking and actions |
+| **What the model gets** | How full its memory is, what was condensed, and which earlier chats were added | The improved wording, if an AI rewrote your question |
+| **Speed** | Reading progress, words per second, time taken | |
+| **The app itself** | | Sign-ins, also failed ones, permissions, shared folders, connections, and models loaded or unloaded |
+
+One action in the log looks like this:
+
+```json
+{"t": 1798160736.8, "kind": "tool", "action": "run_app", "user": "sam", "ok": true, "args": {"folder": "C:\\Projects\\game", "port": 8000}, "approved": false, "ms": 4070, "output_chars": 365, "risk": "low"}
+```
+
+![The activity log in Settings, with sample data](docs/images/activity.png)
+
+- **Two logs, both only on your PC.** The *activity log* has one line for each action and change. The *conversation log* has every message with its thinking and actions. Neither is ever sent anywhere.
+- **Read them your way:** in **Settings > Activity log**, with `ai log` and `ai log --chats` on the command line, or as plain JSON lines for your own tools.
+- **The AI can't touch them.** No tool can read or change the logs, and older parts are zipped, not deleted.
+- **What is left out, on purpose:** passwords, codes and tokens are never written. Long arguments are shortened in the log, and what a command printed stays in the chat only. It records what the app and its tools do, not every low-level call Windows makes for them.
+- **Your choice:** the conversation log can be switched off, and chats you keep only on a device are never in it.
+
+More about this: [logs in the guide](docs/GUIDE.md#logs) and [`logs.py`](app/logs.py).
 
 ## What you need
 

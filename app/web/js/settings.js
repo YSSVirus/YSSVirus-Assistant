@@ -173,7 +173,7 @@ const GROUPS = [
     summary: () => (inApp() ? "This phone app · switch server · notifications" : "A ping on your phone when an answer is ready") },
   { id: "calendar", title: "Google Calendar", icon: "i-lock", keys: "google calendar events connect oauth schedule meeting",
     sects: () => [() => calendarSect(sect, hint)], summary: () => calendarSummary() },
-  { id: "look", title: "Appearance", icon: "i-sun", keys: "theme dark light text size density compact",
+  { id: "look", title: "Appearance", icon: "i-sun", keys: "theme dark light text size density compact chat look style bubbles signal line",
     sects: () => [lookSect], summary: () => `${app.prefs.theme || "system"} theme · ${{ s: "small", m: "medium", l: "large" }[app.prefs.size || "m"]} text` },
   { id: "about", title: "About", icon: "i-info", keys: "version engine keyboard shortcuts",
     sects: () => [aboutSect], summary: () => `${app.status?.version || ""}`.trim() },
@@ -1035,6 +1035,8 @@ function lookSect() {
       seg([["system", "System"], ["dark", "Dark"], ["light", "Light"]], p.theme || "system", (v) => { app.setPref("theme", v); renderDrawer(); }, "Theme")),
     h("div.field", {}, h("div.lab", {}, "Text size"),
       seg([["s", "Small"], ["m", "Medium"], ["l", "Large"]], p.size || "m", (v) => { app.setPref("size", v); renderDrawer(); }, "Text size")),
+    h("div.field", {}, h("div.lab", {}, "Chat look"),
+      seg([["line", "Signal line"], ["bubbles", "Bubbles"]], p.chat === "bubbles" ? "bubbles" : "line", (v) => { app.setPref("chat", v); renderDrawer(); }, "Chat look")),
     h("div.field", {}, h("div.lab", {}, "Density"),
       seg([[false, "Comfortable"], [true, "Compact"]], !!p.compact, (v) => { app.setPref("compact", v); renderDrawer(); }, "Density")));
 }
