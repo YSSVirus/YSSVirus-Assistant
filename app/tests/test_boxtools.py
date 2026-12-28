@@ -77,6 +77,29 @@ class SecondVersion(unittest.TestCase):
             self.assertIn("<circle/>", read(), "nothing was wiped")
 
 
+class Pictures(unittest.TestCase):
+    """v84: models spent up to 20 minutes trying to look at a picture they can't look at; the box says so at once."""
+
+    def test_a_picture_is_named_as_one_and_the_pc_path_stays_hidden(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "work"
+            work.mkdir()
+            (work / "house.PNG").write_bytes(b"\x89PNG\r\n\x1a\n\0\0")
+            (work / "house.svg").write_text("<svg/>", encoding="utf-8")
+            (work / "data.bin").write_bytes(b"\0\1\2" * 50)
+            t = boxtools.BoxTools(boxtools.Box(work))
+            read = lambda n: t.run("read_file", {"path": f"/work/{n}"})  # noqa: E731
+            r = read("house.PNG")
+            self.assertEqual(r["status"], "error")
+            self.assertIn("/work/house.PNG is a picture", r["output"])
+            self.assertIn("can't be looked at in this box", r["output"])
+            self.assertEqual((read("house.svg")["status"], "<svg/>" in read("house.svg")["output"]), ("ok", True))
+            r = read("data.bin")
+            self.assertEqual(r["status"], "error")
+            self.assertIn("/work/data.bin is a binary file", r["output"])
+            self.assertNotIn(str(work), r["output"])
+
+
 @unittest.skipIf(WHY, WHY)
 class RealBox(unittest.TestCase):
     def setUp(self):

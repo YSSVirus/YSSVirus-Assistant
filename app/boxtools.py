@@ -378,6 +378,9 @@ class Box:
 
 # ------------------------------------------------------------------------------------------- the tools
 
+PICTURES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}   # .svg is text and can be read
+
+
 class _Inside:
     """What tools.read_file may open for a box: only files inside its folder (BoxTools.path)."""
 
@@ -493,6 +496,9 @@ class BoxTools:
         f = self.path(a.get("path"), must_exist=True)
         if not f.is_file():
             raise tools.ToolError(f"{self.show(f)} is not a file")
+        if f.suffix.lower() in PICTURES:
+            raise tools.ToolError(f"{self.show(f)} is a picture ({f.stat().st_size:,} bytes), and pictures can't be looked at in this box, by no tool. "
+                                  "It exists and was written. Check once in the source (positions, sizes, colours) or with one short script, then finish.")
         # the PC's own read_file (maps, names, several places), looking only inside the box's folder
         real: dict[str, str] = {str(f): self.show(f)}
         parts = a.get("parts") or None
@@ -504,8 +510,14 @@ class BoxTools:
                     real[str(g)] = self.show(g)
                     x["path"] = str(g)
         most = int(a.get("max_chars") or READ_CHARS)
-        out = tools.read_file(str(f), a.get("start_line") or 1, a.get("max_lines") or None, _Inside(self), a.get("start_char") or 0,
-                              most if self.mem else min(most, READ_CHARS), a.get("name") or "", parts)
+        try:
+            out = tools.read_file(str(f), a.get("start_line") or 1, a.get("max_lines") or None, _Inside(self), a.get("start_char") or 0,
+                                  most if self.mem else min(most, READ_CHARS), a.get("name") or "", parts)
+        except tools.ToolError as e:   # the box's own path, not where the folder is on this PC
+            out = str(e)
+            for full, shown in real.items():
+                out = out.replace(full, shown)
+            raise tools.ToolError(out) from None
         for full, shown in real.items():
             out = out.replace(full, shown)
         return out
