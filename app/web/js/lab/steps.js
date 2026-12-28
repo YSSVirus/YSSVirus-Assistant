@@ -3,8 +3,11 @@
 
 import { h } from "../ui.js";
 import { renderMarkdown } from "../render.js";
+import { drawMakes } from "../makes.js";
 import { codeEl, clamp, extOf } from "../show/show.js";
 import { dur } from "./timing.js";
+
+const mdOf = (text) => { const el = h("div.md", { html: renderMarkdown(text) }); drawMakes(el); return el; };
 
 /** [{kind: asked | think | say | do | note | memory | box | answer, ...}]. Pure (show_cases.mjs). `result`: for old runs without events. */
 export function stepsOf(events, result = {}) {
@@ -77,7 +80,7 @@ function stepEl(s) {
   }
   const head = { think: "Thought", say: "Said", asked: `Message ${s.n}`, note: "Note", memory: "Memory", box: "Box", answer: "Answered" }[s.kind];
   const body = s.kind === "think" ? clamp(h("p.step-think", {}, s.text), tall(s.text), 8)
-    : s.kind === "note" || s.kind === "asked" ? h("p.step-note", {}, s.text) : clamp(h("div.md", { html: renderMarkdown(s.text) }), tall(s.text), 8);
+    : s.kind === "note" || s.kind === "asked" ? h("p.step-note", {}, s.text) : clamp(mdOf(s.text), tall(s.text), 8);
   if (s.kind === "memory" || s.kind === "box") {
     return h("li", { dataset: { kind: "note", bad: "false" } }, h("div.step-head", {}, h("b", {}, head), took(s.ms)), h("p.step-note", {}, s.text),
       s.more ? clamp(h("div.md", { html: renderMarkdown(s.more) }), tall(s.more), 8) : null);

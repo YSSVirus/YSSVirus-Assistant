@@ -4,11 +4,14 @@
 
 import { h, iconBtn, askForm, toast } from "../ui.js";
 import { renderMarkdown } from "../render.js";
+import { drawMakes } from "../makes.js";
 import { L, api, call, go, btn, ms, select, cellState, fold, pct, STATE_WORDS } from "./common.js";
 import { showFiles, clamp } from "../show/show.js";
 import { stepsOf, stepsEl } from "./steps.js";
 import { variantBits } from "./lab.js";
 import { cellTiming, dur } from "./timing.js";
+
+const mdOf = (text) => { const el = h("div.md.lab-answer", { html: renderMarkdown(text) }); drawMakes(el); return el; };
 
 const cache = new Map(); // `${run}|${key}` -> {result, files}
 const loading = new Set();
@@ -152,7 +155,7 @@ function column(r, v, vi, key, baseText, isBase, job, longest) {
   const res = full.result, stats = res.stats || {}, files = full.files || [];
   const text = res.answer || "";
   const answer = part("Answer", "", baseText !== null && !isBase ? diffEl(baseText, text)
-    : text ? clamp(h("div.md.lab-answer", { html: renderMarkdown(text) }), text.split("\n").reduce((n, l) => n + 1 + Math.floor(l.length / 110), 0), 30) : h("p.hint", {}, "It wrote no answer."));
+    : text ? clamp(mdOf(text), text.split("\n").reduce((n, l) => n + 1 + Math.floor(l.length / 110), 0), 30) : h("p.hint", {}, "It wrote no answer."));
   let made = null, end = null;
   if (files.length && full.show) {
     const el = showFiles({ base: full.show, files, count: full.count, folder: L.data.can_run ? full.folder : null }), n = files.filter((f) => !f.by).length;

@@ -1,7 +1,7 @@
 // Every control in Settings, by a name a person would use for it. settings_baseline.json holds what there was before the
 // v82 redesign; settings_cases.mjs checks that all of it is still there. Run in the page: `(await import(...)).inventory()`.
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export const IDS = ["models", "chat", "tools", "chains", "schedules", "gmail", "server", "people", "history", "memory", "voice", "notify", "calendar", "look", "about"];
+export const IDS = ["models", "chat", "tools", "chains", "schedules", "gmail", "server", "people", "history", "memory", "languages", "voice", "notify", "calendar", "look", "about"];
 
 const clean = (t) => (t || "").replace(/\s+/g, " ").trim();
 /** What this control is called: its own label, the label that points at it, or the words on it. */

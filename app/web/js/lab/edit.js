@@ -81,7 +81,7 @@ export function testsTab() {
   const list = L.data.tests;
   return [h("div.lab-toolbar", {}, h("h3", {}, "Tests"), h("div.row", {},
       btn("Templates", () => go({ tab: "tests", templates: true })),
-      btn("Let the AI write some", () => go({ tab: "tests", gen: true }), "", "i-flask"),
+      btn("Let an AI write some", () => go({ tab: "tests", gen: true }), "", "i-flask"),
       btn("New test", () => startEdit("tests"), ".primary", "i-plus"))),
     h("p.hint", {}, "One test is one task: what to ask, and how the answer is checked. Click one to change it."),
     ...(list.length ? testList(list) : [h("div.lab-empty", {}, h("p", {}, "No tests yet."))])];

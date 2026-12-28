@@ -29,6 +29,7 @@ import platform
 import re
 import select
 import socket
+import sqlite3
 import sys
 import threading
 import time
@@ -57,6 +58,8 @@ import labpack  # noqa: E402  (the Lab's ready-made benchmark tests)
 import testruns  # noqa: E402  (unattended test runs in isolated boxes)
 import cad  # noqa: E402  (CAD models: making, opening and drawing them)
 import showfiles  # noqa: E402  (showing the files a test or a chat made)
+import wordstore  # noqa: E402  (words and rules people settled, for translating any language)
+import makefile  # noqa: E402  (PDF, Word, Excel and PowerPoint from what an answer holds)
 import testgen  # noqa: E402  (writing Lab tests with a model)
 import gcal  # noqa: E402  (Google Calendar connector: encrypted sign-in, per-person access level and ask table)
 import schedule  # noqa: E402  (tools on a timer: allowed on this PC, signed, checked again on every run)
@@ -95,6 +98,7 @@ AUDIT = {"/api/login": ("signin", "sign in"), "/api/logout": ("signin", "sign ou
          "/api/schedules": ("access", "schedules"),
          "/api/gmail": ("access", "gmail"),
          "/api/projects": ("access", "project memory"),
+         "/api/words": ("access", "words for translating"),
          "/api/templates": ("access", "templates"),
          "/api/models": ("model", "models"),
          "/api/tools/live/settings": ("system", "live browser settings"),
@@ -108,6 +112,7 @@ AUDIT_KEYS = {"/api/config": ("kind", "name", "rename_from", "new", "backup", "l
               "/api/models": ("name", "id", "link", "quant", "path", "profile", "freed_gb", "mode"),
               "/api/tools/library": ("action", "names", "function", "on"),
               "/api/templates": ("action", "id", "kind", "on"),
+              "/api/words": ("action", "from", "to"),
               "/api/voice": ("action", "model", "threads")}
 SERVER_KIND = {"use": "connection", "forget": "connection", "share": "connection", "link": "access",
                "setup": "model", "setup_cancel": "model",
@@ -127,6 +132,12 @@ MIME = {
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
        "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; font-src 'self'; "
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+
+
+def draw_csp(host: str) -> str:
+    own = f"http://{host}/ https://{host}/" if re.fullmatch(r"[A-Za-z0-9.:\[\]_-]{1,255}", host or "") else "'none'"
+    return (f"sandbox allow-scripts; default-src 'none'; script-src {own}; style-src 'unsafe-inline'; img-src data:; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
 
 
 def _key_owner(person) -> bool:
@@ -2310,7 +2321,7 @@ def make_handler(gw: Gateway):
                     if not self.origin_ok():
                         return self.error(403, "bad_origin", "requests from other websites aren't allowed")
                 if gw.relay and (path.startswith("/api/") or path.startswith(PROXY_PREFIXES)) \
-                        and path not in ("/api/server", "/api/login", "/api/logout", "/api/logs/activity") \
+                        and path not in ("/api/server", "/api/login", "/api/logout", "/api/logs/activity", "/api/makefile") \
                         and not path.startswith("/api/tools"):
                     if not self.signed_in():
                         return self.error(401, "unauthorized", "log in first")
@@ -2364,6 +2375,24 @@ def make_handler(gw: Gateway):
 
         # -------------------------------------------------------------- static files
 
+        def make_file(self):
+            """A real file from what an answer holds (makefile.py). It goes to the page that asked, nowhere on this PC."""
+            data, good = self.read_json()
+            if not good:
+                return
+            data = data if isinstance(data, dict) else {}
+            name, text = str(data.get("name") or ""), data.get("text")
+            try:
+                if data.get("view"):
+                    if not isinstance(text, str) or len(text) > makefile.MAX_TEXT:
+                        raise makefile.MakeError("that is too much text for one file")
+                    return self.send_json(200, {"sheets": makefile.view(text)})
+                pics = data.get("pictures")
+                out, ctype = makefile.make(name, text, pics if isinstance(pics, list) else [], str(data.get("paper") or "a4"), gw.ctl.find_browser)
+            except makefile.MakeError as e:
+                return self.error(422, "cant_make", str(e)[:1].upper() + str(e)[1:])
+            return self.send_bytes(200, out, ctype, {"Cache-Control": "no-store"})
+
         def static(self, path: str):
             rel = unquote(path).lstrip("/") or "index.html"
             target = (gw.web / rel).resolve()
@@ -2375,6 +2404,8 @@ def make_handler(gw: Gateway):
             st = target.stat()
             etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
             immutable = rel.startswith("vendor/")
+            if rel == "draw.html":   # draws diagrams a model wrote: a box without this app's sign-in, storage or network
+                self._csp = draw_csp(self.headers.get("Host", ""))
             headers = {"ETag": etag,
                        "Cache-Control": "public, max-age=31536000, immutable" if immutable else "no-cache"}
             if self.headers.get("If-None-Match") == etag:
@@ -2667,6 +2698,8 @@ def make_handler(gw: Gateway):
                 return self.account()
             if path == "/api/users":
                 return self.users()
+            if path == "/api/makefile" and m == "POST":
+                return self.make_file()
             if path == "/api/server" and m == "GET":
                 return self.send_json(200, gw.server_info(self.local_client()))
             if path == "/api/server" and m == "POST":
@@ -2756,6 +2789,8 @@ def make_handler(gw: Gateway):
                 return self.memory_api(path)
             if path == "/api/templates":
                 return self.templates_api()
+            if path in ("/api/words", "/api/words/for"):
+                return self.words_api(path, query)
             if path in ("/api/projects", "/api/projects/for"):
                 return self.projects_api(path)
             if path == "/api/notify" or path.startswith("/api/notify/"):
@@ -2872,7 +2907,7 @@ def make_handler(gw: Gateway):
                                          "system": p.get("system", ""), "temperature": p.get("temperature"),
                                          "top_p": p.get("top_p"), "loras": p.get("loras") or []}
                                      for n, p in cfg["profiles"].items()},
-                        "resources": gw.res.brief(),
+                        "current": gw.ctl.read_state().get("profile"), "resources": gw.res.brief(),
                         "docker": sandbox.status()["linux"], "can_run": local, "can_edit_presets": local,
                         "image": sandbox.SETTINGS["image"]})
                 if a == "bench":   # the ready-made tests (labpack.py)
@@ -3713,6 +3748,52 @@ def make_handler(gw: Gateway):
                 return self.send_json(200, promptlib.change(gw.data_dir, person, data if isinstance(data, dict) else {}))
             except promptlib.TemplateError as e:
                 return self.error(400, "bad_request", str(e))
+
+        def words_api(self, path: str, query: dict):
+            """What this person settled about words and languages (wordstore.py), and what of it occurs in a text."""
+            if not self.signed_in():
+                return self.error(401, "unauthorized", "sign in first")
+            person, m = (self.me() or {}).get("name") or "owner", self.command
+            if path == "/api/words" and m == "GET":
+                return self.send_json(200, wordstore.listing(gw.data_dir, person, (query.get("q") or [""])[0][:200]))
+            if m != "POST":
+                return self.error(405, "method", "GET or POST")
+            data, good = self.read_json()
+            if not good:
+                return
+            d = data if isinstance(data, dict) else {}
+            if path == "/api/words/for":
+                langs = [x for x in d["langs"] if isinstance(x, str)] if isinstance(d.get("langs"), list) else []
+                try:
+                    return self.send_json(200, {"text": wordstore.for_text(gw.data_dir, person, str(d.get("text") or ""), langs)})
+                except (OSError, sqlite3.Error):  # it only helps: never in the way of a question
+                    return self.send_json(200, {"text": ""})
+            act = d.get("action")
+            items = d.get("items") if isinstance(d.get("items"), list) else []
+            rules = [r for r in d["rules"] if isinstance(r, str)] if isinstance(d.get("rules"), list) else []
+            try:
+                if act == "known":
+                    return self.send_json(200, {"known": wordstore.known(gw.data_dir, person, d.get("from"), d.get("to"), items, rules)})
+                if act == "export":
+                    return self.send_json(200, {"text": wordstore.export(gw.data_dir, person)})
+                if self.runner_run() is not None:
+                    return self.error(403, "not_yours", "only the person can change this, not the page that runs the answer")
+                if act == "add":
+                    return self.send_json(200, wordstore.add(gw.data_dir, person, d.get("from"), d.get("to"), items, rules))
+                if act == "import":
+                    return self.send_json(200, {"added": wordstore.bring(gw.data_dir, person, d.get("text"), d.get("from"), d.get("to"))})
+                if act == "remove":
+                    pair = d.get("pair") if isinstance(d.get("pair"), list) and len(d["pair"]) == 2 else None
+                    ids = {k: d[k] for k in ("word", "rule") if isinstance(d.get(k), int)}
+                    if not pair and not ids:
+                        raise wordstore.WordsError("say what to remove")
+                    wordstore.remove(gw.data_dir, person, pair=pair, **ids)
+                    return self.send_json(200, {"ok": True})
+            except wordstore.WordsError as e:
+                return self.error(400, "bad_request", str(e)[:1].upper() + str(e)[1:])
+            except sqlite3.Error as e:
+                return self.error(500, "words", f"The words can't be read or saved right now ({e})")
+            return self.error(400, "bad_request", "action must be add, known, import, export or remove")
 
         def projects_api(self, path: str):
             """What the assistant remembers about project folders (projectmap.py): the person's own, on this PC."""

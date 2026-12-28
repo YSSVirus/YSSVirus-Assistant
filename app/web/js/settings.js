@@ -9,6 +9,7 @@ import { initLiveSettings, liveSect, programSect } from "./settings/livebrowser.
 import { initChains, chainSects, chainsSummary, loadChains } from "./settings/chains.js";
 import { initMemory, memorySect } from "./memory.js";
 import { initProjects, projectsSect } from "./projects.js";
+import { initWords, wordsSect, wordsSummary } from "./words.js";
 import { KINDS, START_AT, KEEPS, kindOn, startShare, keepOf } from "./condense.js";
 import { initNotify, notifySect } from "./notify.js";
 import { appSect, inApp } from "./native.js";
@@ -36,6 +37,8 @@ export function initSettings(ctx) {
   initChains(sub);
   initMemory(ctx, () => refreshDrawer());
   initProjects(ctx, () => refreshDrawer());
+  initWords(ctx, () => refreshDrawer());
+  app.openLanguages = () => openSettingsGroup("languages");
   initResources(ctx, () => refreshDrawer());
   initNotify(ctx, () => refreshDrawer());
   initCalendar(ctx, () => refreshDrawer());
@@ -161,6 +164,8 @@ const GROUPS = [
     sects: () => [historySect, activitySect], summary: () => (!app.store ? "" : app.store.mode === "server" ? "Chats saved on the server" : "Chats on this device only") },
   { id: "memory", title: "Memory", icon: "i-brain", keys: "memory remember forget past chats index long-term",
     sects: () => [() => memorySect(sect, hint), () => projectsSect(sect, hint)], summary: () => "What the assistant remembers from past chats" },
+  { id: "languages", title: "Languages", icon: "i-book", keys: "language translate translation translator words glossary dictionary dialect import list rule",
+    sects: () => [() => wordsSect(sect, hint)], summary: () => wordsSummary() },
   { id: "voice", title: "Voice", icon: "i-mic", keys: "voice talk speak speech microphone mic read aloud dictate whisper conversation hands-free listen",
     sects: () => [() => voiceSect(sect, hint)], summary: () => voiceSummary() },
   { id: "notify", title: "Phone notifications", icon: "i-bolt", keys: "phone notification notify ping push ntfy finished done answer ready alert",

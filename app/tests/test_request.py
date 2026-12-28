@@ -33,7 +33,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("let pk = m ? packRounds(m, cap0, room, keep)", self.chat)
         self.assertIn("m.pack = p;", self.chat)
         # a new answer starts without the old packing and notes, on this device and in a run on the PC
-        self.assertEqual(len(re.findall(r"recall: undefined, project: undefined, \.\.\.PACK_RESET", self.chat)), 2)
+        self.assertEqual(len(re.findall(r"recall: undefined, project: undefined, words: undefined, \.\.\.PACK_RESET", self.chat)), 2)
 
     def test_cases_file_covers_prefix(self):
         cases = (HERE / "request_cases.mjs").read_text(encoding="utf-8")

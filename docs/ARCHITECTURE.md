@@ -93,6 +93,8 @@ Long answers can keep going when you close the page: [`runner.py`](../app/runner
 |---|---|
 | [`memory.py`](../app/memory.py) | Finding things from earlier chats (SQLite search) |
 | [`projectmap.py`](../app/projectmap.py), [`filemap.py`](../app/filemap.py) | Overviews of projects and files |
+| [`makefile.py`](../app/makefile.py) | PDF, Word, Excel and PowerPoint files from the text of an answer |
+| [`wordstore.py`](../app/wordstore.py) | Words and rules for translating, looked up by an index |
 | [`promptlib.py`](../app/promptlib.py), [`prompts_ready.py`](../app/prompts_ready.py) | The prompt library |
 | [`chains.py`](../app/chains.py) | Handing work from one AI to the next |
 | [`models_lib.py`](../app/models_lib.py), [`models_safety.py`](../app/models_safety.py) | Installing models and checking them |

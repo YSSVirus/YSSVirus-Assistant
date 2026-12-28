@@ -3,13 +3,17 @@ package com.yssvirus.assistant;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -17,6 +21,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.OutputStream;
+import java.util.Locale;
 
 /**
  * Shows the chosen AI PC's own web app, full screen. The page reaches the phone through `window.YSSAndroid`
@@ -219,6 +226,35 @@ public class MainActivity extends Activity {
             String took = took(seconds);
             if ("error".equals(kind)) Notes.ping(MainActivity.this, chatId, "Answer stopped with an error", took + (title.isEmpty() ? "" : " · " + title));
             else Notes.ping(MainActivity.this, chatId, "Answer ready", (title.isEmpty() ? "Tap to read it" : title) + " · " + took);
+        }
+
+        /** 0.2.6+: save a file from an answer (web/js/ui.js download) in the phone's Downloads. "ok", or what went wrong. */
+        @JavascriptInterface
+        public String saveFile(String name, String base64, String mime) {
+            if (!onServer()) return "This page may not save files.";
+            if (Build.VERSION.SDK_INT < 29) return "Saving files needs Android 10 or newer.";
+            Uri at = null;
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                String clean = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, clean.isEmpty() ? "file" : clean);
+                // the kind follows from the name: Android adds another ending when the two don't fit together
+                String ending = clean.substring(clean.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+                String kind = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ending);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, kind == null ? "application/octet-stream" : kind);
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                at = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (at == null) return "The phone wouldn't make the file.";
+                try (OutputStream out = getContentResolver().openOutputStream(at)) { out.write(data); }
+                v.clear();
+                v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContentResolver().update(at, v, null, null);
+                return "ok";
+            } catch (Exception e) {
+                if (at != null) try { getContentResolver().delete(at, null, null); } catch (Exception ignored) { /* nothing was saved */ }
+                return "The phone couldn't save the file: " + e.getMessage();
+            }
         }
 
         /** Voice (web/js/voice.js): record until recordStop (or silence, when hands-free), then hand the WAV to the page. */

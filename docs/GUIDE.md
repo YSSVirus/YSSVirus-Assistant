@@ -341,6 +341,28 @@ ai memory rebuild | unforget | on | off     # --user NAME for someone else's
 
 Settings in `[memory]` of `config.toml` (`on`, `recall_snippets`, `recall_chars`, `max_file_mb`, `sources`).
 
+### Diagrams and files to download
+
+Ask for a diagram or a file in any chat, with any model, also one that can't use tools.
+
+- **Diagrams:** Venn diagrams, flowcharts, sequence diagrams, mind maps, timelines, Gantt charts, pie, bar and line charts, quadrant charts, Sankey diagrams, data models, class and state diagrams, boards and more. Click one to see it larger, or save it as a picture (PNG) or SVG. When a model makes a mistake in one, the card shows the text and offers **Ask it to fix this**.
+- **Files:** PDF, Word, Excel, PowerPoint, CSV, and text files such as HTML or JSON. The answer shows a preview with **Download**. A PDF can also be saved as Word, a CSV as Excel. Diagrams inside a document come along as pictures.
+- **Excel:** several sheets, headings, money, percentages, dates and formulas. The preview shows what common formulas work out to; Excel calculates all of them itself. Formulas that would reach outside the file are kept as plain text.
+- **No permission needed:** the file is held in the chat and made when you click Download. Nothing is written on your PC before that, and no existing file can change. If you want a file saved in a folder instead, ask for that; then the usual [approvals](#tools-let-it-work-on-your-pc) apply.
+- **PDF** needs Microsoft Edge or Google Chrome on the PC that runs the app (Edge comes with Windows). Word, Excel and PowerPoint need nothing.
+- Files whose name says they start something (`.exe`, `.bat`, `.ps1`, …) get `.txt` added.
+- To switch it off for a chat: the tools button beside the message box → *Diagrams and files to download*. That saves about 600 tokens of the model's memory.
+
+### Translating any language
+
+Ask in your own words: "translate this to Zulu", "how do you say … in Bavarian?". There is one skill for all languages, not one for each: the model does the translating, and the app helps it with what you have settled before.
+
+- **It learns from you.** Correct a translation, and the AI gives the corrected text plus a small card: **Remember these** keeps the words, or a rule such as "always say *usted* to customers". You can keep different words per region, such as Spanish (Mexico) and Spanish (Spain).
+- **Settings → Languages** shows every word and rule. Add your own, search, remove, export, or import a list (a text file with `word,translation` on each line, up to 200,000 lines at once).
+- **Large lists cost nothing extra.** Before each translation the app looks up only the words that occur in your text and sends those along. This works for every script, also those without spaces between words.
+- **How good is it?** That depends on the model. Large languages go well; for languages with little text online every AI makes mistakes. It is told to say so and to mark words it isn't sure of with (?). Have important texts checked by someone who speaks the language.
+- Your words belong to your account and stay in the data folder (`words.db`).
+
 ### Prompt templates
 
 Click the book beside the message box, type `/` in an empty message, or open **Library → Prompt templates**.
@@ -454,7 +476,8 @@ ever deleted: edits keep the old file in `history/`, and you archive instead of 
   app or this PC); the list of all files with Download and the folder on this PC; the whole answer; every mark; and *How it got
   there*: each thought, command, file and result in order. While a test runs, its new steps show up by themselves.
   In a chat, **Look at …** under a finished action opens the files it made the same way.
-- **Generate tests** (Tests → Generate tests): a model writes them for you, three ways: **random** (just say how many;
+- **Generate tests** (Tests → Let an AI write some): pick **which AI writes the tests** (any of your profiles; the choice is
+  remembered), and how. The AIs that *take* the tests are picked separately, in the suite. Three ways: **random** (just say how many;
   each batch takes a template at random, by weight), **from a template**, or **describe it** in your own words.
   **Templates** are your own list (a starter set is added once; edit, add, archive, set weights). The results are
   drafts: tick the ones you want and save them, optionally as a new suite. Generated checks are a starting point:

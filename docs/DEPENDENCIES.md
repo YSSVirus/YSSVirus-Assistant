@@ -84,6 +84,7 @@ Copied unchanged into [`app/web/vendor/`](../app/web/vendor/), so the page works
 | [DOMPurify](https://github.com/cure53/DOMPurify) | 3.4.18 | Removes anything unsafe from that HTML | Apache-2.0 or MPL-2.0 |
 | [highlight.js](https://github.com/highlightjs/highlight.js) | 11.12.0 | Colours code | BSD-3-Clause |
 | [PDF.js](https://github.com/mozilla/pdf.js) | 6.5.438 | Reads the text of attached PDFs, in your browser | Apache-2.0 |
+| [Mermaid](https://github.com/mermaid-js/mermaid) | 13.0.0 | Draws the diagrams in answers, in a closed box without network | MIT |
 | [Inter](https://github.com/rsms/inter) | 5.3.0 (Fontsource) | The font | OFL-1.1 |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | 5.3.0 (Fontsource) | The font for code | OFL-1.1 |
 

@@ -194,7 +194,19 @@ export async function copyText(text) {
   }
 }
 
+/** Give the person a file. text: a string or bytes. In the phone app the phone saves it: its page can't download by itself. */
 export function download(name, text, type = "application/json") {
+  const phone = window.YSSAndroid;
+  if (phone) {
+    if (typeof phone.saveFile !== "function") { toast("This phone app is too old to save files. Install the newest one from the AI PC.", { error: true }); return; }
+    const r = new FileReader();
+    r.onload = () => {
+      const said = phone.saveFile(name, String(r.result).split(",")[1] || "", type);
+      if (said === "ok") toast(`Saved in Downloads: ${name}`); else toast(said || "The phone couldn't save the file.", { error: true });
+    };
+    r.readAsDataURL(new Blob([text], { type }));
+    return;
+  }
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = h("a", { href: url, download: name });
   document.body.append(a);

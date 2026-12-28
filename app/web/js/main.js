@@ -14,6 +14,7 @@ import { initMeter, liveUsed, livePhase, meterText, refreshPanel } from "./meter
 import { initSettings, toggleDrawer, drawerOpen, refreshDrawer, refreshStats, toggleStats, settingsEsc, openSettingsGroup } from "./settings.js";
 import { initVoice } from "./voice.js";
 import { editorOpen } from "./editor.js";
+import { initMakes, redrawMakes } from "./makes.js";
 import { initTools, toolState, accessWords } from "./tools.js";
 import { initLiveBrowser } from "./livebrowser.js";
 import { initPerms, openPerms, currentMode, modeOf, risky } from "./perms.js";
@@ -62,7 +63,7 @@ window.__app = app; // handy in devtools and tests
 
 function applyPrefs() {
   const root = document.documentElement;
-  const t = prefs.theme || "system";
+  const t = prefs.theme || "system", was = root.dataset.theme;
   root.dataset.theme = t === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : t;
   if (prefs.size && prefs.size !== "m") root.dataset.size = prefs.size; else delete root.dataset.size;
   if (prefs.compact) root.dataset.compact = ""; else delete root.dataset.compact;
@@ -72,6 +73,7 @@ function applyPrefs() {
   $("#theme-btn").setAttribute("aria-label", $("#theme-btn").title);
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#0d0e10" : "#ffffff"));
   $("#app").dataset.sidebar = prefs.sidebar === "closed" ? "closed" : "open";
+  if (was && was !== root.dataset.theme) redrawMakes();
 }
 app.setPref = (k, v) => { prefs[k] = v; LS.set("prefs", prefs); applyPrefs(); };
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyPrefs);
@@ -1129,6 +1131,9 @@ function toolsMenu() {
           checked: c.settings.toolsOn === "ai_pc", disabled: !info.ai_pc.allowed, onClick: () => set("toolsOn", "ai_pc") });
     }
   }
+  items.push("hr", { header: "In the answer" },
+    { label: "Diagrams and files to download", sub: "PDF, Excel, Word and more. Works with every model and changes nothing on your PC", checked: c.settings.makes !== false,
+      onClick: () => set("makes", c.settings.makes === false ? undefined : false) });
   items.push("hr", { label: `Permissions · ${modeOf(currentMode()).name}`, sub: "When to ask, what's allowed, revoke all", icon: "i-lock", onClick: openPerms },
     { label: "Activity log", sub: "Everything the assistant ran", icon: "i-info", onClick: () => app.openToolsLog?.() });
   showMenu($("#tools-btn"), items, { align: "start" });
@@ -1352,6 +1357,7 @@ function wire() {
   initChat(app);
   initMeter(app);
   initTools(app);
+  initMakes(app);
   initLiveBrowser(app);
   initPerms(app);
   initLab(app);

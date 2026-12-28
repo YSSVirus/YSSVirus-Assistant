@@ -104,6 +104,16 @@ export class DemoApi {
     { id: "fix-error", kind: "task", cat: "Fix a problem", title: "Fix this error", what: "Paste the message, get the cause and the fix", text: "I get this error: {{The whole message}}\n\nWhen: {{What you were doing}}\nWhere: {{Program, file or folder}}\n\nFind the cause before you change anything." },
     { id: "game-small", kind: "task", cat: "Games", title: "Make a small game", what: "One idea, playable and tested", text: "Make a small game for the browser: {{The idea|a cat that jumps over robot vacuums}}\n\nLook and mood: {{How it should look|cosy}}\n\nPlay it yourself before you say it is done." },
   ].map((t) => ({ ...t, star: false }));
+  _words = [{ id: 1, from: "English", to: "Spanish (Mexico)", term: "car", said: "carro", note: "everyday word" }];
+  async words(q = "") { const l = this._words.filter((w) => `${w.term} ${w.said} ${w.to}`.toLowerCase().includes(q.toLowerCase())); return { pairs: [{ from: "English", to: "Spanish (Mexico)", count: this._words.length }], words: l, found: l.length, rules: [{ id: 1, lang: "Spanish (Mexico)", text: "Say usted to customers" }] }; }
+  async wordsAction(b) {
+    if (b.action === "add") for (const i of b.items || []) this._words.unshift({ id: this._words.length + 1, from: b.from, to: b.to, ...i });
+    if (b.action === "remove") this._words = this._words.filter((w) => w.id !== b.word);
+    return { known: b.action === "known" && b.items.every((i) => this._words.some((w) => w.term === i.term && w.said === i.said)), text: "from,to,term,translation,note\n", added: 0 };
+  }
+  async wordsFor(b) { return { text: this._words.filter((w) => b.text.includes(w.term)).map((w) => `${w.from} > ${w.to}: ${w.term} = ${w.said}`).join("\n") }; }
+  async makeFile() { throw new Error("Files are made in the real app, not in this preview."); }
+  async sheetView(text) { const rows = text.split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(",").map((v) => ({ v }))); return [{ name: "Sheet1", count: rows.length, rows }]; }
   async templates() { return structuredClone({ templates: this._templates, base: ["general", "code"] }); }
   async templatesAction(b) {
     const l = this._templates;

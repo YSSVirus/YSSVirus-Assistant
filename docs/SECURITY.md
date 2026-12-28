@@ -16,6 +16,10 @@ Chats, settings, accounts, logs and models are kept in one data folder on the PC
 
 There is no telemetry, no advertising and no account with this project. Chats are ordinary files and aren't encrypted, so anyone who can use your Windows account can read them.
 
+## Diagrams and files in answers
+
+What a model writes is never trusted. Diagrams are drawn on a page of their own, closed off from your sign-in, your chats and the network, and shown only as an image. PDF pages may load nothing and run nothing. Files are made when you click Download, never before, and names that would start a program get `.txt` added.
+
 ## When it goes online
 
 After the engine and a model are downloaded, chatting works offline. The app contacts the outside world only for these:

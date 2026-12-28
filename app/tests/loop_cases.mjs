@@ -131,7 +131,7 @@ async function play(C, app, id, s) {
   const before = s.before ? [{ id: "u0", role: "user", content: "Earlier question.", created: 1 },
     { id: "a0", role: "assistant", content: "Earlier answer.", created: 2, rounds: [{ content: "Looked.", calls: [{ id: "T0", name: "read_file", arguments: '{"path":"C:\\\\y"}', status: "ok", output: lines(60) }] }] }] : [];
   app.openChat({ id: `loop-${id}`, version: 1, title: "loop case", created: Date.now(), updated: Date.now(), messages: before,
-    settings: { system: "You are a test.", temperature: 0.2, top_p: 0.9, reasoning: "collapse", loras: [], compact: false, tools: s.tools !== false, ...(s.settings || {}) },
+    settings: { system: "You are a test.", temperature: 0.2, top_p: 0.9, reasoning: "collapse", loras: [], compact: false, makes: false, tools: s.tools !== false, ...(s.settings || {}) },
     ...(s.notes ? { notes: { text: s.notes } } : {}) });
   const chat = app.chat;
   if (s.gate) press(s.gate);

@@ -41,6 +41,9 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 | **[Search the web](docs/GUIDE.md#the-internet-search-and-read-web-pages)** | Finds and reads public pages, and names its sources | None for simple pages |
 | **[Run code safely](docs/GUIDE.md#sandboxes-run-scripts-and-tests-apart-from-your-pc)** | Tries scripts and tests in a throwaway box | [Docker](docs/DEPENDENCIES.md#docker-desktop) |
 | **[Live browser](docs/GUIDE.md#live-browser-try-out-what-it-builds)** | Watch it use a page, take over, or circle something and say "fix this" | [Isolated browser](docs/DEPENDENCIES.md#isolated-browser) |
+| **[Diagrams](docs/GUIDE.md#diagrams-and-files-to-download)** | Draws Venn diagrams, flowcharts, timelines, mind maps, charts and more, with every model | None |
+| **[Files to download](docs/GUIDE.md#diagrams-and-files-to-download)** | PDF, Excel, Word and PowerPoint, made from the answer. Nothing on your PC changes, so it needs no permission | None (PDF uses Edge or Chrome) |
+| **[Translate](docs/GUIDE.md#translating-any-language)** | Any language the model knows. It remembers how you want words said | None |
 | **CAD parts** | Makes exact 3D parts from a description (STEP, STL) and shows them | [CAD tools](docs/DEPENDENCIES.md#cad-tools) |
 | **Look inside programs** | Reads what an exe does without starting it | [Ghidra](docs/DEPENDENCIES.md#ghidra) |
 | **Voice** | Talk to it and have answers read aloud, all on your PC | [Speech](docs/DEPENDENCIES.md#speech-to-text) and [voice](docs/DEPENDENCIES.md#natural-voice) |

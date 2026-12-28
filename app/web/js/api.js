@@ -64,6 +64,19 @@ export class Api {
     return text ? JSON.parse(text) : null;
   }
 
+  /** A real file from text (makefile.py): {name, text, pictures, paper} → its bytes. */
+  async makeFile(body) {
+    const end = busyStart("Making the file");
+    try {
+      const res = await fetch(`${this.base}/api/makefile`, { method: "POST", headers: this.headers(), credentials: "include", body: JSON.stringify(body), signal: AbortSignal.timeout(150000) })
+        .catch((e) => { throw new ApiError(0, "offline", e.name === "TimeoutError" ? "Making the file took too long" : "Can't reach the server"); });
+      if (!res.ok) throw await toError(res);
+      return await res.arrayBuffer();
+    } finally { end(); }
+  }
+  /** What a spreadsheet's text shows, formulas worked out: [{name, count, rows}]. */
+  async sheetView(text) { return (await this.req("POST", "/api/makefile", { name: "x.xlsx", text, view: true }, { quiet: true })).sheets; }
+
   /** `switchId`: also how that queued switch goes or ended (.switch), whoever else is waiting. */
   status({ switchId, ...opts } = {}) {
     return this.req("GET", "/api/status" + (switchId ? `?switch=${encodeURIComponent(switchId)}` : ""), undefined, { timeout: 8000, ...opts });
@@ -148,6 +161,10 @@ export class Api {
   memorySearch(body) { return this.req("POST", "/api/memory/search", body); }
   templates() { return this.req("GET", "/api/templates", undefined, { timeout: 15000 }); }
   templatesAction(body) { return this.req("POST", "/api/templates", body, { timeout: 15000 }); }
+  words(q = "") { return this.req("GET", `/api/words${q ? `?q=${encodeURIComponent(q)}` : ""}`, undefined, { timeout: 15000 }); }
+  /** {action: add | known | import | export | remove, ...}: wordstore.py */
+  wordsAction(body) { return this.req("POST", "/api/words", body, { timeout: 60000, quiet: body.action === "known" }); }
+  wordsFor(body, signal) { return this.req("POST", "/api/words/for", body, { timeout: 6000, signal }); }
   projects() { return this.req("GET", "/api/projects", undefined, { timeout: 15000 }); }
   projectsAction(body) { return this.req("POST", "/api/projects", body, { timeout: 15000 }); }
   projectFor(body, signal) { return this.req("POST", "/api/projects/for", body, { timeout: 6000, signal }); }

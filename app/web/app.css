@@ -1744,3 +1744,40 @@ time.stamp[data-open="1"]{white-space:normal;color:var(--muted)}
   .tp-back{display:inline-flex!important;align-self:flex-start}
 }
 @media (max-width:560px){#tpl-btn{display:none}}
+
+/* diagrams and files in an answer (makes.js) */
+.draw-box{position:fixed;left:-9999px;top:0;width:1400px;height:1000px;border:0;visibility:hidden}
+.make-wait{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-m);color:var(--muted);font-size:14px}
+.make-wait svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.make-card{border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden;background:var(--surface);margin:12px 0}
+.make-card.plain{border:0;background:none;margin:8px 0}
+.make-card>.plan-note{padding:10px 14px;margin:0;font-size:14px}
+.make-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.make-head>svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.make-name{min-width:0;flex:1 1 160px}.make-name b{display:block;overflow-wrap:anywhere;line-height:1.3}.make-name small{color:var(--muted);font-size:12.5px}
+.make-btns{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.make-pic{padding:12px;text-align:center;overflow:auto}
+.make-open{border:0;background:none;padding:0;cursor:zoom-in;max-width:100%}
+.make-pic img{max-width:100%;height:auto;max-height:520px;object-fit:contain}
+.make-big{border:0;background:none;padding:0;overflow:auto;max-height:72vh;width:100%;cursor:zoom-in}
+.make-big img{width:100%;max-height:70vh;object-fit:contain}.make-big.full{cursor:zoom-out}.make-big.full img{width:auto;max-height:none;max-width:none}
+.make-body{max-height:300px;overflow:hidden;position:relative;font-size:14px}
+.make-body.open{max-height:none}
+.make-body:not(.open)::after{content:"";position:absolute;inset:auto 0 0;height:56px;background:linear-gradient(transparent,var(--surface));pointer-events:none}
+.make-more{padding:8px 12px;border-top:1px solid var(--line)}
+.make-paper{padding:14px 18px}.make-paper .md>:first-child{margin-top:0}
+.make-sheet{overflow:auto}.make-sheet table{border-collapse:collapse;font-size:13.5px;min-width:100%}
+.make-sheet td,.make-sheet th{border:1px solid var(--line);padding:5px 10px;text-align:left;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.make-sheet th{background:var(--raised);position:sticky;top:0}.make-sheet .n,.make-sheet td[title]{text-align:right;font-variant-numeric:tabular-nums}
+.make-tabs{display:flex;gap:4px;padding:8px 10px;overflow:auto}
+.make-tab{border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.make-tab[aria-pressed=true]{color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
+.make-slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;padding:12px}
+.make-slide{aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--bg);padding:12px 14px;font-size:11.5px}
+.make-slide h1,.make-slide h2{font-size:15px;margin:0 0 6px}
+@media (max-width:560px){.make-btns{margin-left:0}.make-paper{padding:12px}}
+.word-list{list-style:none;margin:0;padding:6px 14px 10px;font-size:14px}
+.word-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:2px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.word-list li:last-child{border-bottom:0}.word-list span,.word-list b{overflow-wrap:anywhere}.word-list span{color:var(--muted)}
+.word-list small{grid-column:1/3;color:var(--muted);font-size:12.5px}.word-list .icon-btn{grid-column:3;grid-row:1}
+.sect .word-list{padding:4px 0}

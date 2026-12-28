@@ -7,6 +7,7 @@ import { L, api, call, reload, go, field, input, num, area, select, check, btn }
 const MODES = [["random", "Random: just a number"], ["template", "From a template"], ["prompt", "Describe it"]];
 const BOX = [["", "As the template says"], ["off", "No tools"], ["box", "Isolated box, no internet"], ["net", "Isolated box + internet"]];
 
+const KEEP = "lab-writer"; // the AI picked last to write tests, on this device
 const form = { mode: "random", count: 5, prompt: "", template: "", box: "", profile: "", temperature: 0.9 };
 const picked = new Map(); // draft index -> ticked (default ticked)
 let suiteName = "";
@@ -19,7 +20,9 @@ const running = () => ["queued", "running"].includes(L.data?.gen?.state);
 export function genView() {
   const d = L.data;
   const profiles = Object.keys(d.profiles);
-  if (!form.profile || !profiles.includes(form.profile)) form.profile = profiles[0] || "";
+  if (!profiles.includes(form.profile)) form.profile = [localStorage.getItem(KEEP), d.current, profiles[0]].find((p) => p && profiles.includes(p)) || "";
+  const writer = d.profiles[form.profile] || {};
+  const same = profiles.filter((p) => p !== form.profile && d.profiles[p].model && d.profiles[p].model === writer.model);
   const tpls = d.templates || [];
   if (form.mode === "template" && !tpls.some((t) => t.id === form.template)) form.template = tpls[0]?.id || "";
   const redraw = () => L.draw();
@@ -27,6 +30,10 @@ export function genView() {
   const g = d.gen;
 
   const formEl = h("div.lab-form", {},
+    field("Which AI writes the tests", select(profiles.map((p) => [p, d.profiles[p].model ? `${p} · ${d.profiles[p].model}` : p]), form.profile,
+      (x) => { form.profile = x; try { localStorage.setItem(KEEP, x); } catch { /* not kept */ } redraw(); }),
+      [writer.description, `It only writes them; which AIs then take the tests is your choice in the suite. ${same.length ? `${same.join(", ")} use${same.length === 1 ? "s" : ""} the same model: tests by a different model are the fairer check.`
+        : "Tests from a stronger model, or simply another one, are the fairer check."}`].filter(Boolean).join(" ")),
     field("How", select(MODES, form.mode, (x) => { form.mode = x; redraw(); }),
       { random: "Each batch takes a template from your list at random (templates with more weight come up more often).",
         template: "Every test follows the one template you pick.",
@@ -42,7 +49,6 @@ export function genView() {
       field("How many", num(form.count, (x) => { form.count = x; }, { min: 1, max: 50, step: 1 })),
       field("Tools", select(form.mode === "prompt" ? BOX.slice(1) : BOX, form.mode === "prompt" ? (form.box || "off") : form.box,
         (x) => { form.box = x; redraw(); })),
-      field("Written by", select(profiles.map((p) => [p, p]), form.profile, (x) => { form.profile = x; })),
       field("Variety (temperature)", num(form.temperature, (x) => { form.temperature = x; }, { min: 0, max: 2, step: 0.1 }))),
     form.box === "net" ? h("p.hint.warn", {}, "These tests' boxes will be able to reach the internet (never this PC or your network shares).") : null,
     !d.can_run ? h("p.hint.bad", {}, "Tests can only be generated on the PC that runs the AI.") : null,
@@ -74,7 +80,7 @@ function drafts(g) {
   const on = (i) => picked.get(i) !== false;
   const n = list.filter((_, i) => on(i)).length;
   const state = running() ? `Writing… ${g.done}/${g.count}${g.profile ? ` with ${g.profile}` : ""}`
-    : g.state === "error" ? "Failed" : g.state === "stopped" ? `Stopped at ${g.done}/${g.count}` : `${list.length} written`;
+    : g.state === "error" ? "Failed" : g.state === "stopped" ? `Stopped at ${g.done}/${g.count}` : `${list.length} written${g.profile ? ` by ${g.profile}` : ""}`;
   return h("div.lab-sub", {},
     h("div.lab-job-head", {}, h("b", {}, state), running() ? null : h("span.hint", {}, `${n} picked`)),
     running() ? h("div.lab-bar", {}, h("i", { style: `width:${Math.round(100 * g.done / Math.max(1, g.count))}%` })) : null,
@@ -103,7 +109,7 @@ async function saveDrafts(list) {
   for (const t of list) {
     const how = t.source?.template_name ? `template "${t.source.template_name}"` : t.source?.mode || "generator";
     const values = { name: t.name, turns: t.turns, tools: t.tools, box: t.box, checks: t.checks, rubric: t.rubric,
-      notes: `Generated (${how}). Check it before trusting its checks.` };
+      notes: `Generated${L.data.gen?.profile ? ` by ${L.data.gen.profile}` : ""} (${how}). Check it before trusting its checks.` };
     const r = await call(() => api.post("/tests", { values }));
     if (!r) break;
     ids.push(r.item.id);
