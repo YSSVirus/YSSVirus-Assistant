@@ -6,7 +6,7 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 
 > **Base requirements:** Windows 10 or 11 (64-bit), 16 GB of memory and 10 GB of free disk space. A graphics card is optional. [Full list](#what-you-need)
 
-**[Download the latest release](https://github.com/YSSVirus/YSSLabs/releases/latest)** (Windows and Android) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
+**[Download the latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest)** (Windows and Android) · [Full guide](docs/GUIDE.md) · [Dependencies](docs/DEPENDENCIES.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy and security](docs/SECURITY.md) · [For developers](docs/DEVELOPING.md)
 
 ![A chat in YSSLabs, with sample data](docs/images/chat.png)
 
@@ -121,11 +121,11 @@ You don't have to work this out yourself: **Library > Pick a model for me** look
 
 **How fast is it?** That depends on your PC and the model. As one measured example, an older 6 GB graphics card (GTX 1060) with 40 GB of memory writes about 10 to 17 tokens (7 to 13 words) a second with the default model. Smaller models and newer cards are faster. It isn't as fast or as clever as the big cloud models: small jobs take minutes, big ones much longer.
 
-These sizes are worked out from what each model needs plus about 5 GB for Windows and the chat. The app has been tested on few PCs so far, so [reports from other hardware](https://github.com/YSSVirus/YSSLabs/issues) are very welcome.
+These sizes are worked out from what each model needs plus about 5 GB for Windows and the chat. The app has been tested on few PCs so far, so [reports from other hardware](https://github.com/YSSVirus/YSSVirus-Assistant/issues) are very welcome.
 
 ## Install
 
-1. Download **YSSLabs-Setup-v86.exe** (17 MB) from the [latest release](https://github.com/YSSVirus/YSSLabs/releases/latest). The same file is in [`download/`](download/).
+1. Download **YSSLabs-Setup-v86.exe** (17 MB) from the [latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest). The same file is in [`download/`](download/).
 2. If you like, compare it with [`SHA256SUMS.txt`](download/SHA256SUMS.txt):
 
    ```powershell
