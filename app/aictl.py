@@ -3617,7 +3617,7 @@ def cmd_resources(cfg: dict, action: str, name: str | None, values: list[str]) -
 
 
 def cmd_lab(cfg: dict, action: str, value: str | None, repeat: int | None, kind: str, out: str | None) -> None:
-    """Model Lab from the command line: list tests/suites/runs, run a suite, show a run, export a dataset."""
+    """Model comparison (the lab) from the command line: list tests/suites/runs, run a suite, show a run, export a dataset."""
     import threading
     import lab
     import testruns
@@ -3655,7 +3655,7 @@ def cmd_lab(cfg: dict, action: str, value: str | None, repeat: int | None, kind:
                     run_id = json.loads(r.read())["run"]["id"]
             except Exception as e:  # noqa: BLE001
                 raise AiError(f"the gateway didn't start the run: {e}") from None
-            print(f"Started {run_id} in the running assistant (watch it in the app: Lab → Runs).")
+            print(f"Started {run_id} in the running assistant (watch it in the app: Model Comparison → Results).")
             return
         run = testruns.Run(data, plan, cfg, lab_engine(cfg), lab_profile_info(cfg), by="cli")
         print(f"Running {run.id}: {len(run.order())} cell(s) …")
@@ -3818,7 +3818,7 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("name", nargs="?", help="as-now, full, balanced, light, large, huge, auto or one of your own")
     rs.add_argument("values", nargs="*", help="setting=value (gpu, layers, free_gb, context, threads, cores, priority, "
                                               "idle; the value 'default' resets it)")
-    lb = sub.add_parser("lab", help="Model Lab: list, run <suite>, show <run>, export <dataset>")
+    lb = sub.add_parser("lab", help="Model comparison: list, run <suite>, show <run>, export <dataset>")
     lb.add_argument("action", choices=("list", "run", "show", "export"))
     lb.add_argument("value", nargs="?", help="suite id (run), run id (show), dataset name (export)")
     lb.add_argument("--repeat", type=int, help="run: repeat each test this many times (default: the suite's)")

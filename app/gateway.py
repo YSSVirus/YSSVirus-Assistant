@@ -2884,7 +2884,7 @@ def make_handler(gw: Gateway):
                 return self.send_json(200, {"v": p.get("v", 0), "pre_messages": p.get("pre_messages") or [],
                                             "context": [c for c in p.get("context") or [] if c.get("on", True)]})
             if me.get("role") != "admin":
-                return self.error(403, "admin_only", "the Model Lab is for admins")
+                return self.error(403, "admin_only", "model comparison and training is for admins")
             local = self.local_trusted()
             q = lambda k: (query.get(k) or [""])[0]  # noqa: E731
             data = None
@@ -3048,7 +3048,7 @@ def make_handler(gw: Gateway):
                     if m == "POST" and parts[1:] == ["remove"]:
                         lab.remove_row(d, str(data.get("name") or ""), str(data.get("id") or ""))
                         return self.send_json(200, {"ok": True})
-                return self.error(404, "not_found", "no such Model Lab endpoint")
+                return self.error(404, "not_found", "no such model comparison endpoint")
             except lab.LabError as e:
                 return self.error(400, "bad_request", str(e))
             except (ValueError, TypeError) as e:

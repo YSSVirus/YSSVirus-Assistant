@@ -101,7 +101,7 @@ Long answers can keep going when you close the page: [`runner.py`](../app/runner
 | [`models_lib.py`](../app/models_lib.py), [`models_safety.py`](../app/models_safety.py) | Installing models and checking them |
 | [`software.py`](../app/software.py), [`browserkit.py`](../app/browserkit.py) | Installing the [extra tools](DEPENDENCIES.md#optional-tools) |
 
-### Model Lab
+### Model Comparison & Training
 
 | File | What it does |
 |---|---|

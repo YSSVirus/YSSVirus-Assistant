@@ -33,9 +33,15 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 - **You see everything it does.** The model's thinking, every tool, every command and what came back are shown while it works, and kept in logs on your own PC. [What is logged](#see-everything-it-does)
 - **It's careful with your PC.** It only sees folders you share, asks before it changes anything and backs up files it edits. Scripts run in Docker, apart from your files.
 - **It copes with small PCs.** Long chats and big files are condensed instead of cut off. If a tool needs more memory than is free, the app unloads the model, runs the tool, loads the model again and carries on where it was.
-- **You can compare models on your own hardware.** The Model Lab runs the same tasks on several models or settings and shows the actual results (files, 3D models, games), not only scores.
+- **You can compare models on your own hardware.** **Model Comparison & Training** runs the same tasks on several models or settings and shows the actual results (files, 3D models, games), not only scores.
 
 ## What it can do
+
+The app has three areas:
+
+- **Agent Handler:** the chats, where agents plan, work on your files and test what they made, and you watch every step.
+- **Repo:** the AI models, ready-made prompts, and tools you can switch on.
+- **Model Comparison & Training:** the same tests on several models side by side, with what each one really made.
 
 | | What you get | Extra software |
 |---|---|---|
@@ -53,13 +59,16 @@ No cloud, no subscription, and no special hardware: it suggests a model that fit
 | **Plans and chains** | Plan a big job together, or hand work from one AI to the next (plan, code, review) | None |
 | **[Prompt library](docs/GUIDE.md#prompt-templates)** | 99 ready-made prompts and roles, plus your own in folders, as a list or icons | None |
 | **[Model library](docs/GUIDE.md#models-whats-installed-a-library-add-and-remove)** | Models from many makers, checked for unsafe content before loading | None |
-| **[Model Lab](docs/GUIDE.md#model-lab-shape-test-and-compare-models)** | Tests and compares models side by side | [Docker](docs/DEPENDENCIES.md#docker-desktop); [video tools](docs/DEPENDENCIES.md#video-tools) for some tests |
+| **[Model Comparison & Training](docs/GUIDE.md#model-comparison--training)** | Tests and compares models side by side, and collects training data for fine-tuning elsewhere | [Docker](docs/DEPENDENCIES.md#docker-desktop); [video tools](docs/DEPENDENCIES.md#video-tools) for some tests |
+| **[Word by word](docs/GUIDE.md#model-comparison--training)** | How sure the model was of every piece it wrote, what it almost wrote, which tool it nearly picked, and how the answer goes on from another word | None |
 | **[Network view](docs/GUIDE.md#network-how-your-chats-connect)** | Your chats, AIs, tools, files and subjects as a network you can turn, search and replay | None |
 | **[Schedules](docs/GUIDE.md#schedules-tools-on-a-timer)** | Runs a tool at set times | None |
 | **Google [Calendar](docs/GUIDE.md#google-calendar) and [Gmail](docs/GUIDE.md#gmail-search-read-draft-and-if-you-allow-it-send)** | Reads, drafts, plans or sends, as far as you allow | Your own Google sign-in |
 | **API** | OpenAI-compatible, so other programs can use your model | None |
 
-![The library, where tools and the software they need are switched on](docs/images/library.png)
+![The Repo, where tools and the software they need are switched on](docs/images/library.png)
+
+![Word by word: how sure the model was of each piece of its answer](docs/images/words.png)
 
 ![The network view: chats, AIs, tools and subjects and what connects them, with sample data](docs/images/network.png)
 
@@ -117,7 +126,7 @@ More about this: [logs in the guide](docs/GUIDE.md#logs) and [`logs.py`](app/log
 - [Docker Desktop](docs/DEPENDENCIES.md#docker-desktop), with virtualization switched on in the PC's BIOS. Setup can install Docker for you.
 - About 4 GB more disk space if you take all of them, and a few GB of free memory while they run. If there isn't enough, the app unloads the model for a moment and loads it again afterwards.
 
-You don't have to work this out yourself: **Library > Pick a model for me** looks at your PC and suggests one that fits.
+You don't have to work this out yourself: **Repo > Pick a model for me** looks at your PC and suggests one that fits.
 
 **How fast is it?** That depends on your PC and the model. As one measured example, an older 6 GB graphics card (GTX 1060) with 40 GB of memory writes about 10 to 17 tokens (7 to 13 words) a second with the default model. Smaller models and newer cards are faster. It isn't as fast or as clever as the big cloud models: small jobs take minutes, big ones much longer.
 
@@ -162,7 +171,7 @@ The program uses **no pip packages and no npm packages to install**: only Python
 | [Node.js](docs/DEPENDENCIES.md#nodejs) | Runs JavaScript apps | Optional | MIT and others |
 | [CAD tools](docs/DEPENDENCIES.md#cad-tools) (CadQuery, Open CASCADE) | 3D parts | Optional | Apache-2.0, LGPL and others |
 | [Ghidra](docs/DEPENDENCIES.md#ghidra) | Looks inside programs | Optional | Apache-2.0 |
-| [Video tools](docs/DEPENDENCIES.md#video-tools) (FFmpeg) | Some Lab tests | Optional | BSD and others |
+| [Video tools](docs/DEPENDENCIES.md#video-tools) (FFmpeg) | Some model comparison tests | Optional | BSD and others |
 | [whisper.cpp](docs/DEPENDENCIES.md#speech-to-text) | Speech to text | Optional | MIT |
 | [Piper](docs/DEPENDENCIES.md#natural-voice) | Natural voice | Optional | MIT, with a GPL part |
 
@@ -210,7 +219,7 @@ All of them: [Usage](docs/GUIDE.md#usage).
 
 ```powershell
 git clone <this repository's address>
-cd YSSLabs\app
+cd YSSVirus-Assistant\app
 python aictl.py start web
 ```
 
@@ -240,7 +249,7 @@ python -m unittest discover -s tests
 |---|---|
 | Windows blocks the Setup file | It isn't code-signed: *More info → Run anyway*, after comparing the checksum |
 | "Missing Visual C++ runtime" | Install it [from Microsoft](docs/DEPENDENCIES.md#visual-c-runtime), then load the model again |
-| The model won't load, or is very slow | Choose a smaller one: Library → *Pick a model for me*. See [Speed](docs/GUIDE.md#speed) |
+| The model won't load, or is very slow | Choose a smaller one: Repo → *Pick a model for me*. See [Speed](docs/GUIDE.md#speed) |
 | A tool says Docker isn't running | Open Docker Desktop and try again |
 | A model download stops | Start it again: it carries on where it stopped |
 | Your phone can't find the PC | Turn on sharing, use the same Wi-Fi, and allow Python in Windows' firewall on private networks ([steps](docs/GUIDE.md#use-it-from-another-device)) |

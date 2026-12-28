@@ -379,7 +379,7 @@ Ask in your own words: "translate this to Zulu", "how do you say … in Bavarian
 
 ### Prompt templates
 
-Click the book beside the message box, type `/` in an empty message, or open **Library → Prompt templates**.
+Click the book beside the message box, type `/` in an empty message, or open **Repo → Prompt templates**.
 
 - **Ready-made messages** for code, errors, games, websites, writing, learning, research, this PC and more. Fill in the blanks and put
   it in your message; empty lines are left out.
@@ -417,13 +417,13 @@ It never unloads a model while another answer or a test run is using it.
 The chip button in the sidebar (admins), or Settings → Models & profiles → **Manage models**, opens the Models page:
 
 - **Pick for me**: say what it is for (everyday, coding, pictures, quick answers) and it shows one model that fits this
-  PC's memory and runs at a usable speed. It doesn't rank how clever models are; the Model Lab can compare them. When the
+  PC's memory and runs at a usable speed. It doesn't rank how clever models are, but Model Comparison can compare them. When the
   model in use fits this PC badly, it can **offer a better one** (the default), **switch by itself** to one that is
   already here once nobody is waiting for an answer, or do nothing. It never downloads by itself.
 - **Installed**: every model in `config.toml` with its size on disk, where it comes from, which profiles use it and
   whether it's loaded, plus this PC's memory, graphics memory and free disk. Files in the models folder that no model
   uses (old downloads, unfinished `.part` files, `.bad` files that failed a check) are listed with their sizes.
-- **Library**: a list of current models (Google, Meta, Qwen, OpenAI, NVIDIA, Mistral, Microsoft and more; from Hugging
+- **More models**: a list of current models (Google, Meta, Qwen, OpenAI, NVIDIA, Mistral, Microsoft and more; from Hugging
   Face and the Ollama library), sorted by who made them, with who packed the file, the licence and what each can do, in [`models-catalog.json`](../app/models-catalog.json). **Nothing in it
   is installed until you click Install.** Each one says whether it runs well here: worked out from this PC's memory and
   graphics card (mixture-of-experts models run well with the experts in RAM; dense models past ~14B are slow on a 6 GB
@@ -460,15 +460,15 @@ ai models remove old-model --yes-delete old-model
 In `config.toml` a model comes from exactly one of `repo` (+ `quant`), `ollama = "name:tag"` or
 `url = "https://…/model.gguf"`.
 
-### Model Lab: shape, test and compare models
+### Model Comparison & Training
 
-The flask button at the bottom of the sidebar (admins) opens the **Model Lab**, one place for everything that shapes a
+The flask button at the bottom of the sidebar (admins) opens **Model Comparison & Training**, one place for everything that shapes a
 model besides `config.toml`, and for repeatable tests. Everything lives in `data/lab/` (git-ignored); nothing there is
 ever deleted: edits keep the old file in `history/`, and you archive instead of deleting.
 
 - **Profiles:** each profile's **preset**: *pre-messages* (example exchanges sent before every chat) and *context
   blocks* (text added to the system prompt, each can be switched off). Every save is a new **version**; Restore adds an
-  old one back as the newest. Chats use the newest version (the memory meter shows it as "Profile preset (Lab)").
+  old one back as the newest. Chats use the newest version (the memory meter shows it as "Profile preset").
   **Test this change** runs a suite with the previous vs the new version side by side. Presets change only on this PC.
 - **Tests:** what to ask (one message or a short conversation), whether it gets an **isolated box**, and how to check the
   answer: text it must or mustn't contain, a regex, a file in the box (exists / contains), a command in the box that must
@@ -489,6 +489,10 @@ ever deleted: edits keep the old file in `history/`, and you archive instead of 
   105 of the questions are small samples of public sets: MMLU (MIT), ARC-Challenge (CC BY-SA 4.0), GSM8K (MIT), HumanEval
   (MIT) and TruthfulQA (Apache 2.0); `labtests/public.json` has the makers, links and each question's place. Models may have
   seen those before, so compare models with each other instead of reading a score as a grade.
+- **Word by word:** ask the loaded model something and see how sure it was of every piece it wrote. Click a piece for what it almost
+  wrote, and *What if?* to see how the answer goes on from there. *The action it picks first* does the same for its tools, without
+  running anything. The chances come from the engine; they show how the text came about, not whether it is true. Off in chats: a
+  switch on the page adds a button under your answers. Nothing here is saved.
 - **See the results themselves:** a run lists every test with a preview of what came out: the drawing, the 3D model, the
   video or the first lines of the answer. Click one for everything: 3D models you can turn (STL, OBJ, PLY, GLB, 3MF),
   pictures, videos, tables, code, and pages and games you can run (**Run it**: in a sandbox, without internet or access to the
@@ -505,7 +509,7 @@ ever deleted: edits keep the old file in `history/`, and you archive instead of 
   top-p, max tokens, seed, preset version, LoRA strengths, thinking on/off or tools off) × repeats. Each repeat is a
   **fresh** conversation and box unless you turn *fresh* off (then repeats continue the same conversation and folder).
   A run loads each model once (variants are grouped by profile), waits between tests while a chat answer is being
-  written, and loads your model back at the end. One run at a time; start, pause, resume and stop it from the Lab (or
+  written, and loads your model back at the end. One run at a time; start, pause, resume and stop it there (or
   the banner in the chat). Starting a run needs this PC.
 - **Isolated box:** a fresh Docker container per test (`--network none` unless the test turns internet on,
   `--cap-drop ALL`, read-only, unprivileged, memory/CPU/process caps); only its own work folder is mounted at `/work`.
@@ -521,7 +525,7 @@ ever deleted: edits keep the old file in `history/`, and you archive instead of 
   `work/`. Changes are in the activity log (kind *lab*).
 - **Datasets** (training data): add answers from a run's comparison (pick a worse column too to make a preference
   pair) or from any chat (the flask under an answer). Export as chat JSONL (SFT) or preference JSONL (DPO), filtered by
-  rating. This PC's GTX 1060 can't train; train a LoRA elsewhere (the Lab has a short how-to), then add it under
+  rating. This PC's GTX 1060 can't train; train a LoRA elsewhere (*Training data* has a short how-to), then add it under
   Settings → Models and compare it in a suite with a LoRA-strength variant.
 
 ```

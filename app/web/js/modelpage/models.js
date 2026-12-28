@@ -230,7 +230,7 @@ function autoTab() {
     h("div.mp-modes", { role: "radiogroup", "aria-label": "When a model runs badly" }, AUTO.map(([k, t, note]) => h("label.mp-mode", {},
       h("input", { type: "radio", name: "mp-auto", checked: A.mode === k, disabled: !canEdit(), onchange: () => run(() => act({ action: "auto", mode: k }, "Saved.")) }),
       h("span", {}, h("b", {}, t), h("span.hint", {}, note))))),
-    h("p.hint", {}, "How it picks: the model has to fit this PC's memory and run at a usable speed. Of those, the ones this app is built and tested with come first. It doesn't rank how clever they are; the Model Lab can compare them on your own questions."),
+    h("p.hint", {}, "How it picks: the model has to fit this PC's memory and run at a usable speed. Of those, the ones this app is built and tested with come first. It doesn't rank how clever they are, but Model Comparison can compare them on your own questions."),
   ];
 }
 
@@ -254,7 +254,7 @@ function installedTab() {
   return [
     h("div.lab-toolbar", {}, h("h3.grow", {}, `Installed (${rows.filter((r) => r.have).length} of ${rows.length} downloaded)`),
       h("button.btn", { type: "button", onclick: () => { M.tab = "library"; draw(); } }, icon("i-plus"), "Get more models")),
-    rows.length ? h("div.mp-rows", {}, [...rows].sort((a, b) => b.loaded - a.loaded || b.have - a.have).map(modelCard)) : h("p.lab-empty", {}, "No models yet: get one from the Library."),
+    rows.length ? h("div.mp-rows", {}, [...rows].sort((a, b) => b.loaded - a.loaded || b.have - a.have).map(modelCard)) : h("p.lab-empty", {}, "No models yet: get one from the Repo."),
     orphans.length ? h("div.lab-sub", {},
       h("h4", {}, `Not used by any model (${gb(orphans.reduce((s, o) => s + o.bytes, 0))})`),
       h("p.hint", {}, "Files in the models folder that no model in the list points to: old downloads, unfinished parts (.part) or files that failed a check (.bad)."),

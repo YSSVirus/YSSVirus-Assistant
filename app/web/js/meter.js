@@ -166,7 +166,7 @@ function closePanel() {
 }
 
 const SEG = [
-  ["system", "Instructions and tools"], ["preset", "Profile preset (Lab)"], ["notes", "Working notes"], ["user", "Your messages"], ["files", "Attached files"], ["pictures", "Your pictures"],
+  ["system", "Instructions and tools"], ["preset", "Profile preset"], ["notes", "Working notes"], ["user", "Your messages"], ["files", "Attached files"], ["pictures", "Your pictures"],
   ["answers", "Answers"], ["actions", "Actions and results"], ["between", "Text between actions"], ["steps", "Chain steps and called AIs"], ["writing", "Being written now"], ["typed", "What you're typing"],
 ];
 

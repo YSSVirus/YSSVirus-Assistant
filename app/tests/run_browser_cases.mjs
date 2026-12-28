@@ -28,6 +28,7 @@ const FILES = {
   chains: async (T) => T.runCases(await js("chat"), await js("steps"), window.__app),
   improve: async (T) => T.runCases(await js("improve"), await js("steps"), window.__app),
   makes: async (T) => T.runCases(await js("render"), await js("makes"), await js("words"), await js("chat"), window.__app),
+  wordbyword: async (T) => T.runCases(await js("lab/words"), window.__app),
   netview: async (T) => T.runCases(await js("netview"), window.__app),
   plan: async (T) => T.runCases(await js("chat"), await js("plan"), window.__app),
   resources: async (T) => T.runCases(),

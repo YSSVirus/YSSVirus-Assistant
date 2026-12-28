@@ -14,11 +14,11 @@ SOFTWARE = {
     "node": ("Node.js", "Runs apps written in JavaScript, and checks JavaScript files for mistakes", "web", 80, "kit", ("docker",)),
     "cad": ("CAD tools", "Makes and reads exact 3D parts (STEP, STL)", "make", 400, "kit", ("docker", "browser")),
     "ghidra": ("Ghidra", "Looks inside programs: what they do, why they fail", "make", 710, "kit", ("docker",)),
-    "media": ("Video tools", "The Model Lab's tests with videos, sound and 3D models", "lab", 90, "kit", ("docker", "browser")),
+    "media": ("Video tools", "The model comparison tests with videos, sound and 3D models", "lab", 90, "kit", ("docker", "browser")),
     "listen": ("Speech to text", "Turns what you say into text, on this PC", "voice", 160, "voice", ()),
     "speak": ("Natural voice", "Reads answers aloud with a natural voice made on this PC", "voice", 90, "voice", ()),
 }
-CATEGORIES = {"base": "Needed by most", "web": "Web and apps", "make": "Making and inspecting", "voice": "Voice", "lab": "Model Lab"}
+CATEGORIES = {"base": "Needed by most", "web": "Web and apps", "make": "Making and inspecting", "voice": "Voice", "lab": "Model comparison"}
 KITS = tuple(n for n, s in SOFTWARE.items() if s[4] == "kit")
 ORDER = tuple(SOFTWARE)   # also the order things are installed in: what others need comes first
 
@@ -36,7 +36,7 @@ FUNCTIONS = {
                   "What does tool.exe do, and why does it say 'file not found'?"),
     "listen": ("Talk to it", "The microphone button turns speech into text, only on this PC.", ("listen",), (), "Tap the microphone and speak."),
     "speak": ("Hear answers", "Answers are read aloud in a natural voice.", ("speak",), (), "Turn on 'Read answers aloud' under Voice."),
-    "media": ("Test models with video and 3D", "The Model Lab's tests that make or cut videos and build 3D models.", ("docker", "browser", "media"), (),
+    "media": ("Test models with video and 3D", "The model comparison tests that make or cut videos and build 3D models.", ("docker", "browser", "media"), (),
               "In the Lab, run the test set 'Video'."),
 }
 

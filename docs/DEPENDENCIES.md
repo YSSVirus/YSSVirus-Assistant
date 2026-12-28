@@ -12,7 +12,7 @@ Everything YSSLabs is built on: what it's for, which version, where it comes fro
 - [Needed to chat](#needed-to-chat): [llama.cpp](#llamacpp) · [A model](#a-model) · [Visual C++ runtime](#visual-c-runtime)
 - [Optional tools](#optional-tools): [Docker Desktop](#docker-desktop) · [Sandbox](#sandbox-image) · [Isolated browser](#isolated-browser) · [Node.js](#nodejs) · [CAD tools](#cad-tools) · [Ghidra](#ghidra) · [Video tools](#video-tools) · [Speech to text](#speech-to-text) · [Natural voice](#natural-voice) · [Windows Sandbox](#windows-sandbox)
 - [Online services](#online-services-all-optional)
-- [Lab question sets](#lab-question-sets)
+- [Model comparison question sets](#model-comparison-question-sets)
 - [Only to build it yourself](#only-to-build-it-yourself)
 - [How downloads are checked](#how-downloads-are-checked)
 - [Licence notes](#licence-notes)
@@ -30,7 +30,7 @@ Everything YSSLabs is built on: what it's for, which version, where it comes fro
 | [Node.js](#nodejs) | Optional | about 80 MB | in Docker | MIT and others |
 | [CAD tools](#cad-tools) | Optional | about 400 MB | in Docker, no internet | Apache-2.0, LGPL and others |
 | [Ghidra](#ghidra) | Optional | about 710 MB | in Docker, no internet | Apache-2.0 |
-| [Video tools](#video-tools) | Optional (Lab) | about 90 MB | in Docker | BSD and others |
+| [Video tools](#video-tools) | Optional (model comparison) | about 90 MB | in Docker | BSD and others |
 | [Speech to text](#speech-to-text) | Optional | about 160 MB | on your PC | MIT |
 | [Natural voice](#natural-voice) | Optional | about 90 MB | on your PC | MIT, with a GPL part |
 
@@ -60,7 +60,7 @@ flowchart LR
 | Design CAD parts | Docker Desktop, isolated browser, CAD tools |
 | Look inside programs | Docker Desktop, Ghidra |
 | Talk to it / hear answers | Speech to text / Natural voice |
-| Lab tests with video and 3D | Docker Desktop, isolated browser, video tools |
+| Model comparison tests with video and 3D | Docker Desktop, isolated browser, video tools |
 
 This list lives in [`app/software.py`](../app/software.py).
 
@@ -199,7 +199,7 @@ For making and measuring exact 3D parts. 17 Python packages on top of the [isola
 
 ### Video tools
 
-Only for the Model Lab's tests with video, sound and 3D models. 3 packages on top of the isolated browser's image. Code: [`labpack.py`](../app/labpack.py).
+Only for the model comparison tests with video, sound and 3D models. 3 packages on top of the isolated browser's image. Code: [`labpack.py`](../app/labpack.py).
 
 | Package | Version | What it's for | Size | Licence | SHA-256 starts with |
 |---|---|---|---|---|---|
@@ -243,7 +243,7 @@ Chatting needs none of these. What is sent to each is on the [privacy and securi
 | [Google Calendar](https://developers.google.com/calendar/api/guides/overview) and [Gmail](https://developers.google.com/gmail/api/guides) | Reading and, if you allow it, changing or sending | Your own Google sign-in and OAuth client |
 | [ntfy](https://ntfy.sh/) | Phone notifications without the Android app | No |
 
-## Lab question sets
+## Model comparison question sets
 
 [`app/labtests/public.json`](../app/labtests/public.json) holds small samples of public question sets, each with its source and licence:
 

@@ -1451,6 +1451,7 @@ function aiActions(m, last) {
     canSpeak() && m.content ? iconBtn("i-speaker", "Read aloud", null, { dataset: { act: "speak" } }) : null,
     last ? iconBtn("i-refresh", "Regenerate", null, { dataset: { act: "regen" } }) : null,
     canCollect() ? iconBtn("i-flask", "Add to a dataset (training example)", null, { dataset: { act: "dataset" } }) : null,
+    canCollect() && app.prefs?.wordButton && m.content ? iconBtn("i-words", "Word by word: ask this again and see how sure it was", null, { dataset: { act: "words" } }) : null,
     n > 1 ? h("span.variants", {},
       iconBtn("i-left", "Previous version", null, { dataset: { act: "prev" }, disabled: m.vi === 0 }),
       `${m.vi + 1}/${n}`,
@@ -3004,6 +3005,7 @@ async function onThreadClick(e) {
   else if (act === "edit") editMessage(m);
   else if (act === "condensed") showCondensed(m, app.chat, b.dataset.key);
   else if (act === "dataset") addToDataset(m);
+  else if (act === "words") app.openWords(app.chat, m);
   else if (act === "prev") showVariant(m, Math.max(0, m.vi - 1));
   else if (act === "next") showVariant(m, Math.min(m.variants.length - 1, m.vi + 1));
 }
@@ -3026,7 +3028,7 @@ async function addToDataset(m) {
   while (turns.length && turns[0].role !== "user") turns.shift();
   if (!turns.length || !m.content) { toast("Nothing to save: this answer has no text, or no question before it.", { error: true }); return; }
   const v = await askForm({ title: "Add to a dataset",
-    text: `Saves this answer with the ${turns.length} message(s) before it as a training example. Datasets are in the Model Lab.`,
+    text: `Saves this answer with the ${turns.length} message(s) before it as a training example. Datasets are in Model Comparison & Training, under Training data.`,
     ok: "Add", fields: [{ id: "name", label: "Dataset", value: lastDataset },
       { id: "rating", label: "Rating 0-10 (optional)", type: "number", placeholder: "8" },
       { id: "note", label: "Note (optional)" }] });

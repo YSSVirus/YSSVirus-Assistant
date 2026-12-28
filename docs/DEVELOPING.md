@@ -9,7 +9,7 @@
 | `app/installer/` | Builds the Windows Setup exe ([details](../app/installer/README.md)) |
 | `app/android/` | The phone app ([details](../app/android/README.md)) |
 | `app/tests/` | Tests; they need no model, graphics card or internet |
-| `app/labtests/` | The tasks the Model Lab gives to models |
+| `app/labtests/` | The tasks model comparison gives to models |
 | `download/` | The finished Setup exe and Android app, with checksums |
 
 `gateway.py` is the web server, `aictl.py` starts the engine and is the `ai` command, `tools.py` holds the actions the AI can use, `web/js/chat.js` is the chat itself.
@@ -48,7 +48,7 @@ It packs what is committed in git, so commit first.
 
 - `gateway.py` and `aictl.py` use only Python's standard library.
 - Every request within one answer must be an exact continuation of the one before; otherwise the engine reads the whole chat again.
-- Some rules exist twice, in Python for the Lab and in JavaScript for chats (`checked`, `labmemory`). Shared test cases keep them the same.
+- Some rules exist twice, in Python for model comparison (`lab.py`) and in JavaScript for chats (`checked`, `labmemory`). Shared test cases keep them the same.
 - Raise the version in `app/web/sw.js` when a web file changes, and add new files to its list.
 - Save files with `atomic.replace`, never by writing over them directly.
 - Nothing in the installer may look like malware: no hidden windows, no `-ExecutionPolicy Bypass`, no encoded commands.

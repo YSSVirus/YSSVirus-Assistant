@@ -32,7 +32,7 @@ export const HELP = {
   "long chats and memory": ["What happens when a chat grows bigger than the model can hold, and whether it may use what it learned in other chats.", ""],
   // Models
   "profiles": ["A profile is a model together with its settings and a purpose. Click one to use it for this chat. If it uses another model, that one is loaded first, which can take a minute.", "chat for questions, code for programming."],
-  "models": ["The models this PC has or knows how to get. Installing and removing happens in the Library.", ""],
+  "models": ["The models this PC has or knows how to get. Installing and removing happens in the Repo.", ""],
   "fine-tunes (lora)": ["Small add-ons that change how a model writes, without another big download. 0 is off, 1 is full strength.", "0.5 for half of your own writing style."],
   // Tools
   "where tools run": ["The PC on which the AI's actions happen, and which safe places it has for trying things out. Hold the mouse over a label to see its state.", ""],
@@ -140,6 +140,12 @@ export const HELP = {
   "lab:how many tests": ["More tests give a surer answer and take longer. A small one shows big differences, not small ones.", "Quick mix first, then Standard for the two best."],
   "lab:name": ["What it is called in the lists.", ""],
   "lab:what to ask": ["The message the model gets, word for word. Say what must come out, so it can be checked.", "\"Write fizzbuzz in fizz.py and run it.\""],
+  "lab:question": ["What the loaded model is asked, with the instructions of its profile but nothing else.", "\"Is a tomato a fruit?\""],
+  "lab:look at": ["The words shows how sure it was of each piece of its answer. The action shows which tool it would use first and which others it weighed; the tool is not run.", "Ask \"What is in my notes?\" and look at the action."],
+  "lab:pieces at most": ["A model writes in pieces: a short word is one, a long word several. The answer stops after this many.", "200"],
+  "lab:randomness (temperature)": ["How often it takes something other than its first choice. The chances shown are from before this is applied. Empty uses the profile's own.", "0 always takes the likeliest piece."],
+  "lab:let it think first": ["Shows its thinking piece by piece too. It takes longer.", ""],
+  "lab:show a word by word button under the answers in my chats": ["Adds a small button under each answer. It asks the same question again here, with the chat before it; the answer in your chat stays as it is.", ""],
   "lab:notes for yourself": ["Only you see these. The model never does.", ""],
   "lab:notes": ["Only you see these. The model never does.", "\"Version with shorter examples\""],
   "lab:tools": ["Whether the new tests may use files and commands in the sealed box.", ""],

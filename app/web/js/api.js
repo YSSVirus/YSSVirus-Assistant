@@ -236,9 +236,9 @@ export class Api {
    * engine connection, which stops generation.
    * onProgress, if given, is called with {reading: {total, cache, processed, ms}} while the engine reads the
    * prompt, and with {timings} (prompt_n, cache_n, predicted_n so far) as the answer streams, so the page can
-   * show the model's memory filling live. Engines without these options simply send neither.
+   * show the model's memory filling live. onWords gets the chances of the words, when the request asks for `logprobs`. Engines without these options simply send neither.
    */
-  async chatStream(body, { signal, onDelta, onProgress }) {
+  async chatStream(body, { signal, onDelta, onProgress, onWords }) {
     let res;
     try {
       res = await fetch(this.base + "/v1/chat/completions", {
@@ -283,6 +283,7 @@ export class Api {
       if (ch.finish_reason) finish = ch.finish_reason;
       const d = ch.delta || {};
       got ||= !!(d.reasoning_content || d.content || d.tool_calls?.length);
+      if (ch.logprobs?.content?.length) onWords?.(ch.logprobs.content, !!d.reasoning_content);
       if (d.reasoning_content || d.content) onDelta({ reasoning: d.reasoning_content || "", content: d.content || "" });
       for (const t of d.tool_calls || []) {
         const i = t.index ?? calls.length;

@@ -579,7 +579,7 @@ if ($Software -eq 'Ask') {
     Say '  browser  opens web pages and tries out what the assistant builds (2 GB)     node    runs JavaScript apps (80 MB)'
     Say '  cad      makes exact 3D parts (400 MB)                                      ghidra  looks inside programs (710 MB)'
     Say '  listen   turns your speech into text (160 MB)                               speak   reads answers aloud (90 MB)'
-    Say '  media    the Model Lab tests with videos and 3D models (90 MB)'
+    Say '  media    the model comparison tests with videos and 3D models (90 MB)'
     $Software = Read-Host 'Which ones now? Names with commas, or Enter for none'
   }
 }

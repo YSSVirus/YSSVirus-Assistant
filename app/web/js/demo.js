@@ -281,6 +281,11 @@ export class DemoApi {
   async exportChats() { return [...this.chats.values()].map((c) => structuredClone(c)); }
   async complete(body) {
     await sleep(300);
+    if (body.logprobs) {
+      const name = body.tools[0].function.name, other = body.tools[1]?.function.name || "none";
+      return { choices: [{ message: { content: "", tool_calls: [{ function: { name, arguments: "{}" } }] },
+        logprobs: { content: [demoWord("<function=", 1), demoWord(name, .82, [[other, .17]]), demoWord(">", 1)] } }] };
+    }
     const u = body.messages.at(-1).content;
     const m = /User: (.*)/.exec(u);
     const words = (m?.[1] || "Demo chat").replace(/[^\w\s'-]/g, "").split(/\s+/).filter(Boolean).slice(0, 5);
@@ -399,7 +404,7 @@ export class DemoApi {
       kind: name === "docker" ? "docker" : category === "voice" ? "voice" : "kit", needs, installed, busy: false, step: "", error: "", note: "", parts });
     const p = (name, by, source, size) => ({ name, by, source, size, sha256: "(demo)" });
     this.lib ||= { can_edit: true, docker_running: true, job: null,
-      categories: { base: "Needed by most", web: "Web and apps", make: "Making and inspecting", voice: "Voice", lab: "Model Lab" },
+      categories: { base: "Needed by most", web: "Web and apps", make: "Making and inspecting", voice: "Voice", lab: "Model comparison" },
       software: [kit("docker", "Docker Desktop", "Runs the assistant's tools in a virtual machine, away from your files", "base", 600, [], true, [p("Docker Desktop", "Docker Inc", "docker.com", "about 600 MB")]),
         kit("browser", "Isolated browser", "Opens web pages and tries out what the assistant builds", "web", 2000, ["docker"], true, [p("Chromium browser image", "Microsoft", "mcr.microsoft.com", "about 2 GB")]),
         kit("node", "Node.js", "Runs apps written in JavaScript, and checks JavaScript files for mistakes", "web", 80, ["docker"], true, [p("Node.js 22", "the Node.js project's official image", "Docker Hub", "about 80 MB")]),
@@ -407,7 +412,7 @@ export class DemoApi {
         kit("ghidra", "Ghidra", "Looks inside programs: what they do, why they fail", "make", 710, ["docker"], false, [p("Ghidra 12.2", "the US National Security Agency's open-source project", "github.com", "570 MB")]),
         kit("listen", "Speech to text", "Turns what you say into text, on this PC", "voice", 160, [], true, [p("whisper.cpp", "the whisper.cpp project", "github.com", "about 10 MB")]),
         kit("speak", "Natural voice", "Reads answers aloud with a natural voice made on this PC", "voice", 90, [], false, [p("Piper", "the Piper project", "github.com", "about 90 MB")]),
-        kit("media", "Video tools", "The Model Lab's tests with videos, sound and 3D models", "lab", 90, ["docker", "browser"], false, [p("Video packages", "several projects", "pypi.org", "about 90 MB")])],
+        kit("media", "Video tools", "The model comparison tests with videos, sound and 3D models", "lab", 90, ["docker", "browser"], false, [p("Video packages", "several projects", "pypi.org", "about 90 MB")])],
       functions: [["sandbox", "Run code safely", "Tries out scripts in a throwaway box that can't see your files.", ["docker"], true],
         ["browser", "Use a real browser", "Opens what it builds, clicks through it and shows you the picture.", ["docker", "browser"], true],
         ["node", "Try out Node.js apps", "Also starts apps that need Node.js, and finds mistakes in JavaScript files.", ["docker", "browser", "node"], null],
@@ -415,7 +420,7 @@ export class DemoApi {
         ["decompile", "Look inside programs", "Reads a program's code without starting it.", ["docker", "ghidra"], true],
         ["listen", "Talk to it", "The microphone button turns speech into text, only on this PC.", ["listen"], null],
         ["speak", "Hear answers", "Answers are read aloud in a natural voice.", ["speak"], null],
-        ["media", "Test models with video and 3D", "The Model Lab's tests that make or cut videos and build 3D models.", ["docker", "browser", "media"], null]]
+        ["media", "Test models with video and 3D", "The model comparison tests that make or cut videos and build 3D models.", ["docker", "browser", "media"], null]]
         .map(([name, title, what, needs, on]) => ({ name, title, what, needs, on, tools: [], example: "" })) };
     const j = this.lib.job;
     if (j?.state === "running") {
@@ -723,8 +728,17 @@ export class DemoApi {
     return g;
   }
   async toolsLog() { return { entries: [{ t: Date.now() / 1000 - 60, user: "you", tool: "list_dir", args: { path: "~/Desktop" }, ok: true }] }; }
-  async chatStream(body, { signal, onDelta, onProgress }) {
+  async chatStream(body, { signal, onDelta, onProgress, onWords }) {
     if (this.engine.state !== "ready") throw new ApiError(503, "engine_loading", "model is loading");
+    if (body.logprobs) {
+      const on = body.messages.at(-1).role === "assistant";
+      if (body.chat_template_kwargs?.enable_thinking) for (const w of ["A", " simple", " question", "."]) { await sleep(20, signal); onWords?.([demoWord(w, .9, [[" short", .06]])], true); }
+      for (const w of on ? [[" on", .7, [[" at", .2]]], [" some", .8], [" evenings", .6, [[" days", .3]]], [".", .99]]
+        : [["The", .97, [["A", .02]]], [" sky", .62, [[" sea", .3]]], [" is", .98], [" blue", .4, [[" green", .45], [" grey", .1]]], [" today", .55, [["", .4]]], [".", .99]]) {
+        await sleep(20, signal); onDelta({ reasoning: "", content: w[0] }); onWords?.([demoWord(...w)], false);
+      }
+      return { finish: "stop", toolCalls: [], timings: null, usage: null };
+    }
     const askedNow = body.messages.at(-1)?.content;
     if (/^You shorten /.test(body.messages[0]?.content || "") || /^\[From the app, not from the person: your memory is nearly full/.test(typeof askedNow === "string" ? askedNow : "")) { // condensing
       const total = Math.ceil(body.messages.at(-1).content.length / 3.6);
@@ -788,6 +802,11 @@ export class DemoApi {
       timings: { prompt_n: pn, prompt_ms: pn / 0.14, prompt_per_second: 140 + Math.random() * 10, predicted_n: n, predicted_ms: ms, predicted_per_second: n / (ms / 1000), cache_n: 0 } };
   }
 }
+
+const demoWord = (token, p, alts = []) => {
+  const row = (t, q) => ({ token: t, bytes: [...new TextEncoder().encode(t)], logprob: Math.log(q) });
+  return { ...row(token, p), top_logprobs: [row(token, p), ...alts.map(([t, q]) => row(t, q))] };
+};
 
 const FENCE = "`".repeat(3);
 const DEMO_QUESTIONS = `I looked at your folder: there are 4,200 photos in 31 folders. Two things decide how the plan looks.

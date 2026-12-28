@@ -216,7 +216,7 @@ MEDIA = "yss-media:" + hashlib.sha256((MEDIA_DOCKERFILE + json.dumps(MEDIA_PACKA
 MEDIA_PROBE = ("import numpy, subprocess\nfrom PIL import Image\n"
                "r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=16x16:d=1', '-c:v', 'libx264', '-y', '/tmp/x.mp4'])\n"
                "print('YSS-OK media' if r.returncode == 0 else 'ffmpeg failed')\n")
-MEDIA_NOT_INSTALLED = "the video tools for this test aren't installed yet: Model Lab → Benchmark → Install the video tools"
+MEDIA_NOT_INSTALLED = "the video tools for this test aren't installed yet: Model Comparison → Benchmark → Install the video tools"
 BROWSER_NOT_INSTALLED = "the isolated browser this test is checked with isn't installed yet: Settings → Tools → Live browser → Install"
 
 

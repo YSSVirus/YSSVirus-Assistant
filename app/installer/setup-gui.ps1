@@ -239,8 +239,8 @@ Add-Extra 'ghidra' 'Making and inspecting' 'Ghidra' 710 'Looks inside programs: 
 Add-Group 'Voice'
 Add-Extra 'listen' 'Voice' 'Speech to text' 160 'Talk instead of typing. It stays on this PC. Needs no Docker.'
 Add-Extra 'speak' 'Voice' 'Natural voice' 90 'Reads answers aloud with a natural voice made on this PC. Needs no Docker.'
-Add-Group 'Model Lab'
-Add-Extra 'media' 'Model Lab' 'Video tools' 90 'For comparing AI models with tests that make videos, sound and 3D models.'
+Add-Group 'Model comparison'
+Add-Extra 'media' 'Model comparison' 'Video tools' 90 'For comparing AI models with tests that make videos, sound and 3D models.'
 Add-Group $WIN
 $chkWsb = New-Check 'Windows Sandbox (part of Windows)' 0 $false
 if ($info.wsb_on) { $chkWsb.Checked = $true; Set-Can $chkWsb $false }

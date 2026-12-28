@@ -19,6 +19,7 @@ import { initTools, toolState, accessWords } from "./tools.js";
 import { initLiveBrowser } from "./livebrowser.js";
 import { initPerms, openPerms, currentMode, modeOf, risky } from "./perms.js";
 import { initLab, openLab, isAdmin } from "./lab/lab.js";
+import { wordsFrom } from "./lab/words.js";
 import { resourceItems, waits, cancelWait, tellFailed, switchText, restoreText } from "./settings/resources.js";
 import { initNetwork, openNetwork } from "./netview.js";
 import { initModelsPage, openModelsPage } from "./modelpage/models.js";
@@ -77,6 +78,7 @@ function applyPrefs() {
   $("#app").dataset.sidebar = prefs.sidebar === "closed" ? "closed" : "open";
   if (was && was !== root.dataset.theme) redrawMakes();
 }
+app.openWords = (chat, m) => { if (wordsFrom(chat, m)) openLab({ tab: "words" }); };
 app.setPref = (k, v) => { prefs[k] = v; LS.set("prefs", prefs); applyPrefs(); };
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyPrefs);
 
@@ -313,10 +315,10 @@ function applyStatus() {
     const w = waits(st).find((x) => x.mine && x.id);
     banner("info", `${w.text}.`, ["Cancel", () => cancelWait(w)]);
   } else if (st.lab?.restoring) {
-    banner("info", `${restoreText(st.lab.restoring)}.`, isAdmin(st) ? ["Open Lab", () => openLab({ tab: "runs", run: st.lab.id })] : null);
+    banner("info", `${restoreText(st.lab.restoring)}.`, isAdmin(st) ? ["Open it", () => openLab({ tab: "runs", run: st.lab.id })] : null);
   } else if (st.lab && ["queued", "running"].includes(st.lab.state)) {
-    banner("info", `A test run is going (${st.lab.suite || "Model Lab"}, ${st.lab.done}/${st.lab.total})${st.lab.profile ? ` with ${st.lab.profile} loaded` : ""}. `
-      + "Your chats still work; it waits between tests while you get an answer.", isAdmin(st) ? ["Open Lab", () => openLab({ tab: "runs", run: st.lab.id })] : null);
+    banner("info", `A test run is going (${st.lab.suite || "Model comparison"}, ${st.lab.done}/${st.lab.total})${st.lab.profile ? ` with ${st.lab.profile} loaded` : ""}. `
+      + "Your chats still work; it waits between tests while you get an answer.", isAdmin(st) ? ["Open it", () => openLab({ tab: "runs", run: st.lab.id })] : null);
   } else if (state === "ready" && st.advice && isAdmin(st) && !LS.get(adviceKey(st.advice), false)) {
     banner("warn", ...adviceBanner(st.advice));
   } else banner(null);
