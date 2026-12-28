@@ -392,7 +392,7 @@ class Gateway:
         person = (who or {}).get("name") or "owner"
         call = self.call_defs(who)
         return {"allowed": ok, "reason": why, "host": platform.node(),
-                **({"call_tools": call} if call else {}),  # only when the owner switched calling other AIs on
+                **({"call_tools": call, "call_default": self.call_default()} if call else {}),  # only when calling other AIs is on
                 "os": f"{platform.system()} {platform.release()}",
                 "home": str(tools.home()), "desktop": str(tools.desktop()), "shell": tools.SHELL,
                 "access": access, "can_change_access": bool(ok and local),
@@ -424,6 +424,13 @@ class Gateway:
         usable = {n: p["description"] for n, p in info["profiles"].items()
                   if (info["models"].get(p["model"]) or {}).get("downloaded")}
         return tools.call_definitions(state["calls"], state["chains"], usable, (who or {}).get("role") == "admin")
+
+    def call_default(self) -> bool:
+        """Whether a chat starts with sub-agents (ask_model) on; each chat can switch them itself."""
+        try:
+            return bool(self.chains.load()["calls"].get("default"))
+        except (chains.ChainError, OSError):
+            return False
 
     def chains_view(self, state: dict, who: dict | None) -> dict:
         try:
@@ -3073,11 +3080,12 @@ def make_handler(gw: Gateway):
             if path == "/api/tools" and m == "GET":
                 info = gw.tools_info(me, local)
                 if gw.relay:
-                    info.pop("call_tools", None)  # chains and other AIs are the AI PC's, not this one's
+                    info.pop("call_tools", None); info.pop("call_default", None)  # chains and other AIs are the AI PC's, not this one's
                     try:
                         code, other = gw.relay_json("GET", "/api/tools", timeout=8)
                         if code == 200 and other.get("call_tools"):
                             info["call_tools"] = other.pop("call_tools")
+                            info["call_default"] = bool(other.pop("call_default", False))
                         info["ai_pc"] = {"name": gw.relay_name(), **(other if code == 200 else
                                          {"allowed": False, "reason": (other.get("error") or {}).get("message", f"HTTP {code}")})}
                     except OSError:

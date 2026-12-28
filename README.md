@@ -80,7 +80,7 @@ The app has three areas:
 | **Look inside programs** | Reads what an exe does without starting it | [Ghidra](docs/DEPENDENCIES.md#ghidra) |
 | **Voice** | Talk to it and have answers read aloud, all on your PC | [Speech](docs/DEPENDENCIES.md#speech-to-text) and [voice](docs/DEPENDENCIES.md#natural-voice) |
 | **[Memory](docs/GUIDE.md#memory-it-remembers-earlier-chats-without-getting-slower)** | Finds things from earlier chats and keeps an overview of each project | None |
-| **Plans and chains** | Plan a big job together, or hand work from one AI to the next (plan, code, review) | None |
+| **Plans, sub-agents and chains** | Plan a big job together, let the AI send sub-agents with a fresh memory to read and check things (also while planning), or hand work from one AI to the next (plan, code, review) | None |
 | **[Prompt library](docs/GUIDE.md#prompt-templates)** | 99 ready-made prompts and roles, plus your own in folders, as a list or icons | None |
 | **[Model library](docs/GUIDE.md#models-whats-installed-a-library-add-and-remove)** | Models from many makers, checked for unsafe content before loading | None |
 | **[Model comparison](docs/GUIDE.md#model-comparison--training)** | Tests and compares models side by side, with timing and what each one made | [Docker](docs/DEPENDENCIES.md#docker-desktop); [video tools](docs/DEPENDENCIES.md#video-tools) for some tests |
@@ -222,7 +222,7 @@ More, with every file: [How it works](docs/ARCHITECTURE.md) and [which file does
 4. **It goes round again** from step 2 until the model is done. Each new request continues exactly where the last one ended, so the engine doesn't read the whole chat again.
 5. **It checks itself.** If it changed code but never ran it, it's told to test it first ([`checked.js`](app/web/js/checked.js)). What it couldn't test is shown above the answer.
 
-Optional extras around this: an AI can rewrite your question more fully before it's sent ([`improve.js`](app/web/js/improve.js)), you can plan a big job together first ([`plan.js`](app/web/js/plan.js)), or hand the work from one AI to the next ([`steps.js`](app/web/js/steps.js), [`chains.py`](app/chains.py)).
+Optional extras around this: an AI can rewrite your question more fully before it's sent ([`improve.js`](app/web/js/improve.js)), you can plan a big job together first ([`plan.js`](app/web/js/plan.js)), the AI can send sub-agents (helpers with an empty memory that do one task and report back, so its own memory stays free), or hand the work from one AI to the next ([`steps.js`](app/web/js/steps.js), [`chains.py`](app/chains.py)). A sub-agent never gets more rights than the AI that sent it, only looks while planning, and can't send sub-agents of its own.
 
 ## Running a big model on a small PC
 

@@ -54,6 +54,10 @@ export const HELP = {
   "what it can do": ["Each line is an ability. Off means the AI doesn't get that tool at all. Click the name to see on the right which software it uses.", ""],
   "software": ["Single programs, with where they come from. What runs in Docker stays in its virtual machine; Windows itself gets nothing installed.", ""],
   // Chains
+  "sub-agents in new chats": ["A sub-agent is a helper with an empty memory: the AI gives it one task, like reading a set of files or giving a second opinion, and gets only its report back. That keeps the AI's own memory free on long jobs, at the cost of some extra time. It is the same model unless the AI picks another, so nothing reloads. While planning they may only look, and a helper can't start helpers of its own.",
+    "On when you often plan big jobs across many files; off for quick chats."],
+  "use sub-agents": ["The AI may hand parts of the job to helpers with a fresh memory, also while planning, and they report back. Only for this chat; Settings says what new chats start with.",
+    "On for \"review this whole project and plan the fixes\"."],
   "chains": ["Each step has its own job and, if you like, its own model. Slower than one answer, but mistakes are caught.", "Plan, Code, Security for a login page."],
   "let the ai call other ais": ["Lets the AI in a chat hand a question to another of your models or start a chain by itself. Loading another model takes time, so it is off until you want it.", "The quick model asks the big one to check its sums."],
   "improve my prompt": ["You always see both versions and can edit the improved one.", "\"make a snake game\" becomes a list of rules, controls and looks."],

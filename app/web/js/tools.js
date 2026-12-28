@@ -19,25 +19,36 @@ export function initTools(ctx) { app = ctx; }
  */
 export function toolState(chat, plan = !!chat?.settings?.plan) {
   const st = personTools(chat);
-  if (st && plan) return filterTools(st, "read"); // planning (plan.js): it may only look
-  return st && chat.toolFilter !== undefined ? filterTools(st, chat.toolFilter) : st;
+  if (st && plan) return filterTools(st, "read", subOn(chat)); // planning (plan.js): it may only look, also through sub-agents
+  return st && chat.toolFilter !== undefined ? filterTools(st, chat.toolFilter, !!chat.subagents) : st;
 }
 
-/** Tools that hand work to another AI: never for a step or a called AI, so calls can't call others in turn. */
+/** Tools that hand work to another AI: never for a called AI, so calls can't call others in turn. A step of a plan may
+ *  have sub-agents (ask_model) when the person allowed it, never chains. */
 export const CALL_TOOLS = ["ask_model", "run_chain", "save_chain"];
 
-/** st with fewer tools (never more), or null when none are left. An unknown filter gives none. */
-export function filterTools(st, filter) {
+/** Sub-agents (ask_model) in this chat: its own switch (Big jobs menu), else what Settings says new chats start with. A step
+ *  says it itself (steps.js). Only there at all while the owner lets the AI call other AIs. */
+/** The tasks of one ask_model call: task, or several in tasks (at most 6, like the server's MAX_SUBAGENTS). */
+export const subTasks = (a) => (Array.isArray(a?.tasks) && a.tasks.length ? a.tasks : [a?.task])
+  .map((x) => String((typeof x === "object" && x ? x.task : x) ?? "").trim()).filter(Boolean).slice(0, 6);
+
+export const subOn = (chat) => !!(chat?.subagents ?? chat?.settings?.subagents ?? app.toolsInfo?.call_default ?? true);
+
+/** st with fewer tools (never more), or null when none are left. An unknown filter gives none. subagents: keep ask_model. */
+export function filterTools(st, filter, subagents = false) {
   const keep = filter === "all" ? () => true : filter === "read" ? (t) => t.x_risky === false
     : Array.isArray(filter) ? (t) => filter.includes(t.function.name) : () => false;
-  const tools = st.info.tools.filter((t) => keep(t) && !CALL_TOOLS.includes(t.function.name));
-  return tools.length ? { ...st, info: { ...st.info, tools }, ...(filter === "read" ? { readOnly: true } : {}) } : null;
+  const call = (t) => CALL_TOOLS.includes(t.function.name);
+  const tools = st.info.tools.filter((t) => (call(t) ? subagents && t.function.name === "ask_model" : keep(t)));
+  if (!tools.some((t) => !call(t))) return null; // sub-agents alone are no reason for tools
+  return { ...st, info: { ...st.info, tools }, ...(filter === "read" ? { readOnly: true } : {}) };
 }
 
 function personTools(chat) {
   const st = ownTools(chat);
   // asking other AIs and running chains: answered by the app, there only when the owner switched it on (chains.py)
-  const more = app.toolsInfo?.call_tools;
+  const more = app.toolsInfo?.call_tools?.filter((t) => t.function.name !== "ask_model" || subOn(chat));
   if (!more?.length || chat?.settings?.tools === false) return st;
   if (st) return { ...st, info: { ...st.info, tools: [...st.info.tools, ...more] } };
   return { target: "here", host: app.toolsInfo.host || "this PC", info: { ...app.toolsInfo, tools: more }, memoryOnly: true };
@@ -312,7 +323,11 @@ export function describe(c) {
       }[a.action] || ["Use the live browser", s(a.action)];
       return { title, detail };
     }
-    case "ask_model": return { title: `Ask another AI (${s(a.profile)})`, detail: s(a.task).slice(0, 4000) + (Array.isArray(a.files) && a.files.length ? `\n\nFiles: ${a.files.map(s).join(", ")}` : "") };
+    case "ask_model": {
+      const tasks = subTasks(a), who = a.profile ? ` (${s(a.profile)})` : "";
+      return { title: tasks.length > 1 ? `${tasks.length} sub-agents${who}` : `Sub-agent${who}`,
+        detail: tasks.map((t, i) => (tasks.length > 1 ? `${i + 1}. ${t}` : t)).join("\n\n").slice(0, 4000) + (Array.isArray(a.files) && a.files.length ? `\n\nFiles: ${a.files.map(s).join(", ")}` : "") };
+    }
     case "run_chain":
     case "save_chain": {
       const from = c.show?.steps || a.steps; // c.show: what will really be run or saved (chat.js)

@@ -356,6 +356,7 @@ async function runOne(host, step, s, give) {
     await modelFor(host, s, retry);
     const P = app.profiles?.profiles?.[s.profile] || {};
     const chat = { id: s.id, title: host.home.title, profile: s.profile, stepProfile: s.profile, toolFilter: step.tools || "none", messages: [],
+      subagents: !!step.subagents && !check, // a plan's phase, when the person allowed it; a sub-agent never has its own
       settings: { ...host.settings, system: stepSystem(P, step, give.place, check, [minutes ? timeText(minutes, late) : "", full ? SHORTER : ""].filter(Boolean).join("\n\n")), temperature: P.temperature ?? 0.7, top_p: P.top_p ?? 0.9 } };
     const parts = s.carried ? [...give.parts, { title: "Files an earlier, unfinished try at this step may have changed: look at them first", text: s.carried.join("\n") }] : give.parts;
     const hand = handOff(give.request, parts, host.room(chat) * HAND_SHARE);
@@ -584,13 +585,14 @@ export function keptText(list, name = "", plan = false) {
     + (cut ? ` ${cut.name} didn't finish, so this isn't fully checked.` : "");
 }
 
-/** One AI asks another (ask_model): one step with its own memory. Returns {state, text}. */
-export async function runCalled(host, { profile, task, files = [], tools = "read" }) {
-  const step = { id: "", name: `Ask ${profile}`, profile, kind: "work", instructions: "", tools: ["all", "read", "none"].includes(tools) ? tools : "read" };
+/** One AI hands a task to a sub-agent (ask_model): one step with its own memory. Returns {state, text}. */
+export async function runCalled(host, { profile, task, files = [], tools = "read", name = "" }) {
+  const step = { id: "", name: name || `Ask ${profile}`, profile, kind: "work", instructions: "", tools: ["all", "read", "none"].includes(tools) ? tools : "read" };
   const s = record(host, step);
   host.list.push(s);
   try {
-    const r = await runOne(host, step, s, { place: "an AI that another AI on this PC asked for help with one task", parts: [],
+    const r = await runOne(host, step, s, { place: "a sub-agent: another AI on this PC gave you one task, and only your final reply goes back to it. "
+      + "Do just that task, then report what you found or did, briefly but completely, with file paths and line numbers where they help", parts: [],
       request: `${quoteResult(task)}${files.length ? `\n\nFiles to read first:\n${files.map((f) => `- ${f}`).join("\n")}` : ""}` });
     return { state: "done", text: r.content };
   } catch (e) {

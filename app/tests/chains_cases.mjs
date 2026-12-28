@@ -461,6 +461,69 @@ export async function runCases(C, S, app) {
       ok("no question for the person's own request", !document.querySelector("#thread .tool-ask"));
     });
 
+    // ---- sub-agents (v90): the AI that runs now by default, several at once, the chat's own switch, planning and plan phases
+    const sysB = (b) => b.messages[0].content;
+    const toolNames = (x) => x?.body.tools?.map((t) => t.function.name) || [];
+    await run("sub-agents of the AI that runs now", { calls: { on: true }, reply: (who, b, n) => (who === "main"
+      ? n === 1 ? call("ask_model", { tasks: ["Read a.js", "Read b.js"] }) : "Both read." : /Read a\.js/.test(lastText(b)) ? "A SAYS HI" : "B SAYS HI") }, async (w, ok) => {
+      const chat = open();
+      await C.send("Look at both files.");
+      const m = chat.messages.at(-1), c = m.rounds?.[0]?.calls?.[0];
+      ok("two sub-agents on the same AI, nothing loaded", w.sent.map((x) => x.who).join() === "main,max,max,main" && !w.switches.length, [w.sent.map((x) => x.who), w.switches]);
+      ok("both reports come back, named", c?.status === "ok" && /Sub-agent 1 \(Read a\.js\)[\s\S]*A SAYS HI[\s\S]*Sub-agent 2 \(Read b\.js\)[\s\S]*B SAYS HI/.test(c.output), c?.output);
+      ok("listed as sub-agents", m.steps?.map((s) => s.name).join() === "Sub-agent 1 of 2,Sub-agent 2 of 2" && m.steps.every((s) => s.by === c.id), m.steps?.map((s) => s.name));
+      const sub = w.sent[1];
+      ok("a sub-agent only looks unless asked, and can't start its own", toolNames(sub).includes("read_file") && !toolNames(sub).some((x) => /write_file|ask_model|chain/.test(x)), toolNames(sub));
+      ok("it knows it is a sub-agent", /a sub-agent/.test(sysB(sub.body)), sysB(sub.body).slice(0, 300));
+      ok("the card says so", /2 sub-agents/.test(document.querySelector("#thread")?.textContent || ""), document.querySelector("#thread")?.textContent.slice(0, 400));
+    });
+
+    await run("the chat's own switch", { calls: { on: true }, reply: () => "Fine." }, async (w, ok) => {
+      open({ subagents: false });
+      await C.send("Hi.");
+      ok("off in this chat: no sub-agents, chains still there", !toolNames(w.sent[0]).includes("ask_model") && toolNames(w.sent[0]).includes("run_chain"), toolNames(w.sent[0]));
+      app.toolsInfo.call_default = false;
+      open({}, [], "chain-case-2");
+      await C.send("Hi.");
+      ok("new chats follow Settings", !toolNames(w.sent[1]).includes("ask_model"), toolNames(w.sent[1]));
+      open({ subagents: true }, [], "chain-case-3");
+      await C.send("Hi.");
+      ok("on in this chat although Settings says off", toolNames(w.sent[2]).includes("ask_model"), toolNames(w.sent[2]));
+    });
+
+    await run("planning sends sub-agents to look", { calls: { on: true }, reply: (who, b, n) => (who === "main"
+      ? [call("read_file", { path: "C:\\a.js" }), call("ask_model", { task: "Read every file in C:\\src and list the parts", tools: "all" }), "Here is what I found."][n - 1] : "PARTS: x, y") }, async (w, ok) => {
+      const chat = open({ plan: true });
+      await C.send("Plan a rewrite.");
+      const main = w.sent[0], sub = w.sent.find((x) => x.who === "max"), c = chat.messages.at(-1).rounds?.[1]?.calls?.[0];
+      ok("the planning AI has sub-agents, and only looks itself", toolNames(main).includes("ask_model") && !toolNames(main).includes("write_file"), toolNames(main));
+      ok("it is told it may send them to look", /hand the looking to sub-agents/.test(sysB(main.body)), sysB(main.body).slice(-1500));
+      ok("they only look while planning, whatever was asked", !!sub && !toolNames(sub).includes("write_file"), toolNames(sub));
+      ok("looking needs no yes, even after a file was read", !document.querySelector("#thread .tool-ask") && c?.status === "ok" && /PARTS/.test(c.output), c);
+      open({ plan: true, subagents: false }, [], "chain-case-4");
+      await C.send("Plan again.");
+      ok("not while they're off", !toolNames(w.sent.at(-1)).includes("ask_model") || w.sent.at(-1).who !== "main", toolNames(w.sent.at(-1)));
+    });
+
+    const P1 = { goal: "A page", decided: [], risks: [], phases: [{ name: "Build", do: "Build it", done: "It opens" }] };
+    const phaseReply = (who, b, n) => (/a sub-agent/.test(sysB(b)) ? "DOCS SAID" : who === "main" ? "Started."
+      : n === 1 ? call("ask_model", { task: "Read the docs" }) : "PHASE DONE");
+    await run("a phase may use sub-agents", { calls: { on: true }, reply: phaseReply }, async (w, ok) => {
+      const chat = open();
+      await C.send("go", [], { planRun: { name: "x", plan: P1, after: "go", subagents: true } });
+      const phase = w.sent.find((x) => /Carry out phase 1/.test(sysB(x.body))), sub = w.sent.find((x) => /a sub-agent/.test(sysB(x.body)));
+      const m = chat.messages.at(-1);
+      ok("the phase has them", toolNames(phase).includes("ask_model") && !toolNames(phase).some((x) => /chain/.test(x)), toolNames(phase));
+      ok("its sub-agent ran and can't start its own", !!sub && !toolNames(sub).includes("ask_model"), toolNames(sub));
+      ok("the phase finished with the report", m.steps?.some((s) => s.name === "Build" && s.content === "PHASE DONE") && m.steps.some((s) => s.name === "Sub-agent"), m.steps?.map((s) => [s.name, s.content]));
+    });
+    await run("a phase without them", { calls: { on: true }, reply: phaseReply }, async (w, ok) => {
+      open();
+      await C.send("go", [], { planRun: { name: "x", plan: P1, after: "go" } });
+      const phase = w.sent.find((x) => /Carry out phase 1/.test(sysB(x.body)));
+      ok("no sub-agents unless the plan allowed them", !!phase && !toolNames(phase).includes("ask_model"), toolNames(phase));
+    });
+
     await run("text from elsewhere can't start one", { calls: { on: true }, reply: (who, b, n) => (who === "main"
       ? [call("read_file", { path: "C:\\evil.txt" }), call("run_chain", { task: "x", chain: "Build" }), "OK, not."][n - 1] : "NO") }, async (w, ok) => {
       const chat = open();

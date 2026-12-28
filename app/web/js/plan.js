@@ -6,10 +6,12 @@ import { h, icon, iconBtn } from "./ui.js";
 
 export const MAX_PHASES = 60; // a guard against a runaway list, not a limit on how big a plan may be
 
-/** What the AI is told while planning. `memory`: tokens one phase has. The same for the whole plan, so nothing is read twice. */
-export const planHint = (memory) => `You are planning together with the person. Nothing is carried out yet: you may look at things (read files, search), `
+/** What the AI is told while planning. `memory`: tokens one phase has; `subagents`: it may send sub-agents to look. The same
+ *  for the whole plan, so nothing is read twice. */
+export const planHint = (memory, subagents = false) => `You are planning together with the person. Nothing is carried out yet: you may look at things (read files, search), `
   + `but you change nothing and you don't write the finished work here. Work like this:
-1. Look first. Anything you can find out yourself with your tools, find out instead of asking.
+1. Look first. Anything you can find out yourself with your tools, find out instead of asking.${subagents ? `
+   To look through a lot (many files, a long file, several options), hand the looking to sub-agents with ask_model: one task each, several at once in tasks, tools read. Only their short reports come back, so your memory stays free for the plan.` : ""}
 2. Ask what only the person can decide: goal, scope, what must not change, preferences, how to know it is finished. Ask as many rounds as the job needs, at most 6 questions a time, the most important first. Offer likely answers. Never ask what they already answered.
 3. When you know enough, or they tell you to go ahead, write the plan. When they ask for a change, send the whole plan again with the change in it.
 
@@ -144,7 +146,8 @@ export function planChain(run) {
   const base = { on: true, tools: "all", rounds: 0, fixer: "", found: "fix", gets: { request: true, plan: false, previous: false, all: true } };
   return { id: "", name: run.name || "the plan", phases: true,
     steps: plan.phases.flatMap((p, i) => [
-      { ...base, id: `p${i + 1}`, name: p.name, kind: "work", profile: p.profile || "", instructions: phaseWords(i, n), pause: after === "ask" },
+      { ...base, id: `p${i + 1}`, name: p.name, kind: "work", profile: p.profile || "", instructions: phaseWords(i, n), pause: after === "ask",
+        ...(run.subagents ? { subagents: true } : {}) },
       ...(after === "check" ? [{ ...base, id: `c${i + 1}`, name: `Check: ${p.name}`, kind: "check", profile: p.profile || "", instructions: checkWords(i), tools: "read", pause: false }] : [])]) };
 }
 
@@ -216,6 +219,7 @@ function phaseCard(m, first, act) {
   const plan = E.plan || first;
   const el = h("div.plan-card" + (act ? "" : ".over"));
   const items = (t, l) => (l.length ? h("details.plan-more", {}, h("summary", {}, `${t} (${l.length})`), h("ul", {}, l.map((x) => h("li", {}, x)))) : null);
+  const subs = () => E.subagents ?? !!act?.subagents; // what the chat's switch says, until the person changes it here
   let open = -1; // the phase being changed
   const changed = () => { E.edited = true; act.save(); };
   const move = (i, by) => { const [p] = plan.phases.splice(i, 1); plan.phases.splice(i + by, 0, p); open = -1; changed(); draw(); };
@@ -256,7 +260,10 @@ function phaseCard(m, first, act) {
       act ? area(E.words, "What should be different", 2, (v) => { E.words = v; act.save(); can(); }, { placeholder: "What should be different? The AI writes the plan again" }) : null,
       act ? h("label.plan-after", {}, "After each phase", h("select", { "aria-label": "After each phase", onchange: (e) => { E.after = e.target.value; act.save(); } },
         AFTER.map(([v, t]) => h("option", { value: v, selected: v === E.after }, t)))) : null,
-      act ? h("div.plan-btns", {}, btn("Start", () => act.start(cleanPlan(plan), E.after), ".primary"), again) : null].filter(Boolean));
+      act?.canSub ? h("label.ed-check.plan-subs", { title: "A phase can hand self-contained parts, like reading many files or a second opinion, to sub-agents with a fresh memory. They report back to the phase." },
+        h("input", { type: "checkbox", checked: subs(), onchange: (e) => { E.subagents = e.target.checked; act.save(); } }),
+        h("span", {}, "Phases may use sub-agents")) : null,
+      act ? h("div.plan-btns", {}, btn("Start", () => act.start(cleanPlan(plan), E.after, !!act.canSub && subs()), ".primary"), again) : null].filter(Boolean));
     can();
   };
   draw();

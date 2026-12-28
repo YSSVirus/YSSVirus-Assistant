@@ -344,9 +344,11 @@ function callsSect(p) {
   const names = [...new Set([...Object.keys(profiles), ...c.profiles])];
   const counts = [...new Set([1, 2, 3, 5, 8, 12, 20, 30, 50, c.max])].sort((a, b) => a - b);
   return ctx.sect("Let the AI call other AIs",
-    line("Calling other AIs", "When you ask for it, for example \"have max plan this and code write it\", the AI can hand work to other profiles and run chains. Off: it can't, and nothing is added to your chats.",
+    line("Calling other AIs", "When you ask for it, for example \"have max plan this and code write it\", the AI can hand work to other profiles and run chains, and use sub-agents where a chat has them on. Off: it can't, and nothing is added to your chats.",
       toggle(c.on, "Calling other AIs", (v) => set(() => ({ on: v }), v ? "The AI may call other AIs" : "Off"), !can)),
     ...(c.on ? [
+      line("Sub-agents in new chats", "New chats start with Use sub-agents on: the AI may hand parts of a job to helpers with a fresh memory by itself, also while planning. Each chat can switch it in the Big jobs menu beside the message box.",
+        toggle(!!c.default, "Sub-agents in new chats", (v) => set(() => ({ default: v }), v ? "New chats start with sub-agents" : "New chats start without sub-agents"), !can)),
       line("Which AIs it may call", null, pick("ch-which", "Which AIs it may call", [["all", "All of them"], ["some", "Only some"]], c.profiles.length ? "some" : "all",
         (v) => set(() => ({ profiles: v === "all" ? [] : names.filter((n) => profiles[n]) })), !can)),
       c.profiles.length ? h("div.ch-ticks", {}, names.map((n) => h("label.ed-check", {},

@@ -15,7 +15,7 @@ import { initSettings, toggleDrawer, drawerOpen, refreshDrawer, refreshStats, to
 import { initVoice } from "./voice.js";
 import { editorOpen } from "./editor.js";
 import { initMakes, redrawMakes } from "./makes.js";
-import { initTools, toolState, accessWords } from "./tools.js";
+import { initTools, toolState, accessWords, subOn } from "./tools.js";
 import { initLiveBrowser } from "./livebrowser.js";
 import { initPerms, openPerms, currentMode, modeOf, risky } from "./perms.js";
 import { initLab, openLab, isAdmin } from "./lab/lab.js";
@@ -1062,8 +1062,34 @@ function updateHelpBtn() {
   const chain = c?.settings?.chain && info?.chains?.find((x) => x.id === c.settings.chain);
   const on = improveOn(app, c);
   const plan = !!c?.settings?.plan;
-  b.classList.toggle("on", !!(chain || on || plan));
-  b.title = plan ? "Planning together" : [chain ? `Chain: ${chain.name}` : "", on ? "Your prompts are improved before they are sent" : ""].filter(Boolean).join(" · ") || "Plan together, prompt helper and chains";
+  const subs = !!(info?.calls?.on && c && c.settings.subagents === true);
+  b.classList.toggle("on", !!(chain || on || plan || subs));
+  b.title = [plan ? "Planning together" : "", chain ? `Chain: ${chain.name}` : "", on ? "Your prompts are improved before they are sent" : "", subs ? "Sub-agents on" : ""].filter(Boolean).join(" · ") || "Plan together, sub-agents, prompt helper and chains";
+}
+
+/** Sub-agents in this chat: {on, can, why}. can: the switch works here (calling other AIs is allowed, or this admin may allow it). */
+function subState(c = app.chat) {
+  const info = app.chainsInfo, allowed = !!info?.calls?.on && !!app.toolsInfo?.call_tools?.some((t) => t.function.name === "ask_model");
+  if (allowed) return { on: subOn(c), can: true };
+  if (info?.can_edit) return { on: false, can: true, why: "Off for the whole assistant: this switches it on" };
+  return { on: false, can: false, why: c?.settings?.tools === false ? "Tools are off in this chat" : "Off. An admin can allow it in Settings" };
+}
+
+/** Sub-agents on or off for this chat. An admin switching them on while calling other AIs is off allows that first. */
+async function setSubagents(on) {
+  const c = app.chat, info = app.chainsInfo;
+  if (on && !info?.calls?.on) {
+    if (!info?.can_edit) return;
+    try {
+      app.chainsInfo = await app.api.chainsAction({ action: "calls", version: info.version, calls: { ...info.calls, on: true } });
+      app.chainsChanged?.(app.chainsInfo);
+      await app.loadTools?.();
+    } catch (e) { toast(`Not switched on: ${e.message}`); return; }
+  }
+  c.settings.subagents = on;
+  if (c.created) app.saveChat(c);
+  updateHelpBtn();
+  toast(on ? "Sub-agents on: the AI can hand parts of the job to helpers with a fresh memory" : "Sub-agents off in this chat");
 }
 
 /** Planning together on or off for this chat (plan.js). */
@@ -1072,6 +1098,14 @@ function setPlanning(on) {
   c.settings.plan = on || undefined;
   if (c.created) app.saveChat(c);
   updateHelpBtn();
+}
+
+/** On the planning line: sub-agents on or off for this chat, with one click. Not there when they can't be used. */
+function subBtn() {
+  const s = subState();
+  if (!s.can || isStreaming()) return null;
+  return h("button.btn.small", { type: "button", "aria-pressed": String(s.on), title: s.why || "Sub-agents look through files for the plan and bring back short reports, so the planning AI's memory stays free",
+    onclick: () => setSubagents(!s.on) }, s.on ? "Sub-agents: on" : "Sub-agents: off");
 }
 
 /** The line over the message box while a plan is being made. */
@@ -1085,6 +1119,7 @@ function drawPlanBar() {
   bar.replaceChildren(...[h("span", {}, h("b", {}, "Planning together. "), begun ? "Nothing is changed until you press Start."
     : "Say what you want done. The AI asks, then writes a plan. Nothing is changed until you press Start."),
   asks && !isStreaming() ? h("button.btn.small", { type: "button", onclick: () => app.sendWords(NOW_TEXT, { plan: true }) }, "Write the plan now") : null,
+  subBtn(),
   isStreaming() ? null : h("button.btn.small", { type: "button", onclick: () => setPlanning(false) }, "Stop planning")].filter(Boolean));
 }
 app.chainsChanged = (page) => { if (page) app.chainsInfo = page; updateHelpBtn(); }; // settings/chains.js reads the tools again itself
@@ -1096,8 +1131,11 @@ async function helpMenu() {
   const set = (k, v) => { c.settings[k] = v; if (c.created) app.saveChat(c); updateHelpBtn(); };
   const on = improveOn(app, c), P = app.profiles?.profiles || {};
   const can = info.chains.filter((x) => x.on && x.steps.some((s) => s.on !== false));
+  const sub = subState(c);
   showMenu($("#help-btn"), [{ header: "Big jobs" },
     { label: "Plan it together", sub: "It asks questions and writes a plan with you. Then it works through the plan", checked: !!c.settings.plan, onClick: () => setPlanning(!c.settings.plan) },
+    { label: "Use sub-agents", sub: sub.why || "It can hand parts of the job to helpers with a fresh memory, also while planning. They report back",
+      checked: sub.on, disabled: !sub.can, onClick: () => setSubagents(!sub.on) },
     "hr", { header: "Before you send" },
     { label: "Improve my prompts", sub: info.improve?.mode === "straight" ? "An AI expands your message and sends it" : "An AI expands your message; you see it first", checked: on, disabled: !!chainSays(app, c),
       ...(chainSays(app, c) ? { sub: `The chain picked below ${on ? "always" : "never"} does this. Change it in Settings` } : {}), onClick: () => set("improve", !on) },

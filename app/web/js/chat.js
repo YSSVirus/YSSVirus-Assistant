@@ -19,7 +19,7 @@ import { improving } from "./improve.js";
 import { planHint, planText, planCard, planChain, plainReply, readReply, writingReply, finished } from "./plan.js";
 import { untried, checkNote, untriedText } from "./checked.js";
 import { checkRunaway, runawayMessage, noteAsText, NOTE_MSG, repeatsLoop, stuckCheck, stuckMessage, stuckNotice, CHECK_EVERY } from "./runaway.js";
-import { toolState, toolDefs, systemHint, noToolsHint, memoryHint, parseArgs, toolResult, toolCard, toolsList, drawCard, askApproval, askShare, sawLocal, CALL_TOOLS, INSTALLS } from "./tools.js";
+import { toolState, toolDefs, systemHint, noToolsHint, memoryHint, parseArgs, toolResult, toolCard, toolsList, drawCard, askApproval, askShare, sawLocal, CALL_TOOLS, INSTALLS, subTasks, subOn } from "./tools.js";
 import { writeRoomFor, notesMaxFor, notesBlockFor, applyNotes, archiveWith, notesGone, factsNote, FULL_AGAIN, factsOf, nudgeFor, squeezeSteps, fitAfterCut, notesHintFor, quoteResult, unquoteArgs, partChars, writePart, partText, afterCut } from "./notes.js";
 import { slimRead, askedAgain, readStub } from "./reads.js";
 import { addOutline, indexBlock, nameNudge, INDEX_CHARS } from "./fileindex.js";
@@ -1101,10 +1101,11 @@ function sizing(chat, fit = 1) {
 }
 
 /** What the AI is told while planning (plan.js); the same for the whole plan. */
-const planWords = () => planHint(fmtNum(Math.floor((app.status?.engine?.n_ctx || 32768) * 0.7 / 1000) * 1000));
+const planWords = (chat) => planHint(fmtNum(Math.floor((app.status?.engine?.n_ctx || 32768) * 0.7 / 1000) * 1000),
+  !!toolState(chat, true)?.info.tools.some((t) => t.function.name === "ask_model"));
 /** Diagrams and files in answers (makes.js): on for every model, unless the person switched it off or its memory is tiny. */
 const makesHint = (chat) => (chat.settings.makes === false || (app.status?.engine?.n_ctx || 32768) < 6000 ? null : MAKES_HINT);
-const planTokens = (chat) => estTokens(makesHint(chat) || "") + estTokens(chat.messages.findLast((x) => x.role === "assistant")?.words?.text) + (chat.settings.plan || chat.messages.findLast((x) => x.role === "user")?.plan ? estTokens(planWords()) : 0);
+const planTokens = (chat) => estTokens(makesHint(chat) || "") + estTokens(chat.messages.findLast((x) => x.role === "assistant")?.words?.text) + (chat.settings.plan || chat.messages.findLast((x) => x.role === "user")?.plan ? estTokens(planWords(chat)) : 0);
 
 export function requestBody(chat, upto, m = null, st = null, fit = 1) {
   const s = chat.settings;
@@ -1220,7 +1221,7 @@ export function requestBody(chat, upto, m = null, st = null, fit = 1) {
   const cal = st ? memoryHint(st, asOf) : null;
   const hint = [st && !st.memoryOnly ? systemHint(st, partOf(chat)) : noToolsHint(chat), cal,
     cal && cal.includes("Today is") ? null : dateHint(asOf),
-    asked?.plan ? planWords() : null,
+    asked?.plan ? planWords(chat) : null,
     makesHint(chat),
     st ? notesHint(st) : null,
     recall && qi < 0 ? recall : null, win.trimmed ? archivedHint(st) : null].filter(Boolean).join("\n\n");
@@ -1505,11 +1506,12 @@ const sayPlan = (text, opts) => { if (!isStreaming()) app.sendWords(text, opts);
 function planEl(m, last) {
   const chat = app.chat, open = last && !live && !watching;
   if (m.plan && m.content) {
+    const canSub = !!app.toolsInfo?.call_tools?.some((t) => t.function.name === "ask_model");
     return planCard(m, readReply(m.content), !open || m.stopped ? null : { save: () => app.saveChat(chat), profiles: Object.keys(app.profiles?.profiles || {}),
-      send: (text) => sayPlan(text, { plan: true }),
-      start: (plan, after) => {
+      send: (text) => sayPlan(text, { plan: true }), canSub, subagents: canSub && subOn(chat),
+      start: (plan, after, subagents) => {
         const name = plan.goal.split(/[\n.]/)[0].slice(0, 60) || "the plan";
-        sayPlan(`Carry out this plan.\n\n${planText(plan)}`, { planRun: { name, plan, after } });
+        sayPlan(`Carry out this plan.\n\n${planText(plan)}`, { planRun: { name, plan, after, ...(subagents ? { subagents: true } : {}) } });
       } });
   }
   const run = open && chat.messages[chat.messages.indexOf(m) - 1]?.planRun;
@@ -2209,6 +2211,20 @@ function putBack(name) {
     .catch((e) => toast(`Couldn't load ${name} again: ${e.message}`, { error: true })));
 }
 
+/** Sub-agents, one after another (the engine writes one answer at a time). One that ends early stops the rest. {state, text} */
+async function runSubs(host, tasks, { profile, files, tools }) {
+  const outs = [];
+  for (const [i, task] of tasks.entries()) {
+    const one = await runCalled(host, { profile, task, files, tools, name: tasks.length > 1 ? `Sub-agent ${i + 1} of ${tasks.length}` : "Sub-agent" });
+    outs.push(one);
+    if (one.state !== "done") break;
+  }
+  const all = outs.length === tasks.length && outs.every((o) => o.state === "done");
+  if (tasks.length === 1) return { state: all ? "done" : "ended", text: outs[0].text };
+  return { state: all ? "done" : "ended", text: outs.map((o, i) => `Sub-agent ${i + 1} (${tasks[i].replace(/\s+/g, " ").slice(0, 100)})${o.state === "done" ? "" : ", ended early"}:\n${o.text}`).join("\n\n")
+    + (outs.length < tasks.length ? `\n\nThe other ${tasks.length - outs.length} weren't run.` : "") };
+}
+
 /** ask_model, run_chain and save_chain: answered here, like working_notes. The server only describes them. */
 async function callAi(job, c, card, args, settle) {
   const { chat, home, m, top, ctrl } = job;
@@ -2218,13 +2234,19 @@ async function callAi(job, c, card, args, settle) {
   if (!calls.on) return settle("error", "Not run: asking other AIs is switched off in Settings.");
   if (c.name === "save_chain" && !app.chainsInfo.can_edit) return settle("error", "Not saved: only an admin of this assistant can save chains.");
   const P = app.profiles?.profiles || {};
-  const okProfile = (p) => !p || p === L.start || (P[p] && (!calls.profiles.length || calls.profiles.includes(p)));
+  const current = job.chat.stepProfile || L.start; // the AI that is running now: a plan phase's own, else the chat's
+  const okProfile = (p) => !p || p === L.start || p === current || (P[p] && (!calls.profiles.length || calls.profiles.includes(p)));
   const said = home.messages.slice(0, home.messages.indexOf(top)).findLast((x) => x.role === "user");
   const words = said?.improved?.text || said?.content || "";
-  let chain = null;
+  let chain = null, tasks = [], level = "read";
   if (c.name === "ask_model") {
-    if (!args.task || !args.profile) return settle("error", "Error: give profile and task.");
+    tasks = subTasks(args);
+    if (!tasks.length) return settle("error", "Error: give task, or several in tasks.");
     if (!okProfile(args.profile)) return settle("error", `Not run: ${args.profile} is not an AI you may ask.`);
+    // never more than the AI that asks may do: only looking while planning, and a phase's own level
+    const RANK = { none: 0, read: 1, all: 2 }, cap = job.chat.settings?.plan ? "read" : typeof job.chat.toolFilter === "string" ? job.chat.toolFilter : job.chat.toolFilter ? "read" : "all";
+    level = ["all", "read", "none"].includes(args.tools) ? args.tools : "read";
+    if (RANK[level] > (RANK[cap] ?? 0)) level = cap in RANK ? cap : "none";
   } else {
     const steps = Array.isArray(args.steps) ? args.steps.filter((s) => s && typeof s === "object").slice(0, 12) : [];
     if (steps.length) {
@@ -2248,7 +2270,7 @@ async function callAi(job, c, card, args, settle) {
     if (bad) return settle("error", `Not run: ${bad.profile} is not an AI you may ask (step ${bad.name}).`);
   }
   if (c.name !== "save_chain") {
-    const used = (top.steps || []).filter((s) => s.by && s.started).length, more = chain ? chain.steps.filter((s) => s.on !== false).length : 1;
+    const used = (top.steps || []).filter((s) => s.by && s.started).length, more = chain ? chain.steps.filter((s) => s.on !== false).length : tasks.length;
     if (used + more > calls.max) return settle("error", `Not run: one answer may use other AIs ${calls.max} times, and ${used} are used. Go on with what you have.`);
   }
   // text from a file, a web page or another AI must never start this by itself: once any of that is here, the person is asked
@@ -2256,7 +2278,8 @@ async function callAi(job, c, card, args, settle) {
   const others = [...home.messages, top, m].some((x) => x.steps?.length || x.attachments?.length || x.recall?.length || x.project
     || (x.rounds || []).some((r) => (r.calls || []).some((o) => o !== c && o.output && o.name !== "working_notes")));
   if (chain) c.show = { name: chain.name, steps: chain.steps, limits: chain.limits }; // the card shows exactly what will be run or saved
-  if (c.name === "save_chain" || others) {
+  // sub-agents that can only look change nothing, and what they find comes back as information: they don't need a yes
+  if (c.name === "save_chain" || (others && !(c.name === "ask_model" && level !== "all"))) {
     drawCard(card, c);
     const risk = { risk: "medium", risky: true, ask: true, can_save: false, reasons: [c.name === "save_chain" ? "it saves this chain for everyone who uses this PC's AI"
       : "this chat holds text from files, pages, commands, memory or another AI, so the app checks that this is what you want"] };
@@ -2279,11 +2302,11 @@ async function callAi(job, c, card, args, settle) {
   let r;
   try {
     r = chain ? await runChain(host, chain, { request: words, task: String(args.task || ""), attachments: said?.attachments || [] })
-      : await runCalled(host, { profile: args.profile, task: String(args.task), files: Array.isArray(args.files) ? args.files.map(String).slice(0, 20) : [], tools: args.tools });
+      : await runSubs(host, tasks, { profile: args.profile || current, files: Array.isArray(args.files) ? args.files.map(String).slice(0, 20) : [], tools: level });
     if (chain) top.ran = { name: chain.name, steps: chain.steps, limits: chain.limits };
     if (L.moved) { // the AI that asked goes on: its own model first
       L.cur.replaceChildren(waitingEl());
-      const back = await ensureModel(host, L.start, (t) => { Object.assign(L, { waitWhy: t }); paintWaiting(L); });
+      const back = await ensureModel(host, current, (t) => { Object.assign(L, { waitWhy: t }); paintWaiting(L); });
       L.cur.replaceChildren();
       if (back.error) throw new ApiError(500, "engine_error", back.error);
       L.moved = !!back.instead;

@@ -45,7 +45,7 @@ LIMITS = {"minutes": (0, 0, 1440, "the time limit for each step"), "retries": (-
           "wait": (30, 0, 86400, "the wait before trying again"), "repeats": (0, 0, 1000, "the repeats in the whole chain")}
 ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 
-CALLS = {"on": False, "profiles": [], "max": 8, "reload": True}
+CALLS = {"on": False, "default": False, "profiles": [], "max": 8, "reload": True}
 IMPROVE = {"new_chats": False, "mode": "show", "profile": "", "instructions": ""}
 
 
@@ -238,7 +238,10 @@ def clean_calls(c) -> dict:
     if not isinstance(names, list) or len(names) > MAX_PROFILES:
         raise ChainError("the allowed profiles must be a list")
     names = [_text(p, "a profile name", 80, line=True, need=True) for p in names]
-    return {"on": _bool(c, "on", False, "calling other AIs"), "profiles": list(dict.fromkeys(names)),
+    on = _bool(c, "on", False, "calling other AIs")
+    # default: whether a chat starts with sub-agents (ask_model) on; each chat can switch them itself. Settings saved before
+    # v90 had no such switch, and every chat had them while calling was on, so that stays so.
+    return {"on": on, "default": _bool(c, "default", on, "sub-agents in new chats"), "profiles": list(dict.fromkeys(names)),
             "max": _int(c, "max", CALLS["max"], 1, 50, "the number of calls"),
             "reload": _bool(c, "reload", True, "loading the first model again")}
 

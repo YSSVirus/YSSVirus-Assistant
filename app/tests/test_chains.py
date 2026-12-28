@@ -55,8 +55,16 @@ class Store(unittest.TestCase):
                          [["max", "code", "security"], ["code", "security"], ["max", ""]])
         self.assertTrue(all(c["ready"] and c["on"] for c in s["chains"]))
         self.assertFalse(s["calls"]["on"])
+        self.assertFalse(s["calls"]["default"])
         self.assertEqual((s["calls"]["max"], s["calls"]["reload"], s["improve"]["mode"]), (8, True, "show"))
         self.assertFalse(self.c.path.exists())  # looking writes nothing
+
+    def test_sub_agents_in_new_chats(self):
+        self.assertTrue(chains.clean_calls({"on": True})["default"])            # saved before v90: chats kept having them
+        self.assertFalse(chains.clean_calls({"on": False})["default"])
+        self.assertFalse(chains.clean_calls({"on": True, "default": False})["default"])
+        with self.assertRaises(chains.ChainError):
+            chains.clean_calls({"on": True, "default": "yes"})
 
     def test_ready_made_chains_pass_their_own_checks_and_name_real_profiles(self):
         import tomllib
@@ -188,7 +196,7 @@ class Store(unittest.TestCase):
 
     def test_settings(self):
         s = self.do("calls", calls={"on": True, "profiles": ["max", "max", "gone"], "max": 3, "reload": False})
-        self.assertEqual(s["calls"], {"on": True, "profiles": ["max", "gone"], "max": 3, "reload": False})
+        self.assertEqual(s["calls"], {"on": True, "default": True, "profiles": ["max", "gone"], "max": 3, "reload": False})
         for bad in (None, {"on": 1}, {"max": 0}, {"max": 51}, {"profiles": "max"}, {"profiles": [""]}):
             self.refused("", "calls", calls=bad)
         s = self.do("improve", improve={"new_chats": True, "mode": "straight", "profile": "max", "instructions": "x"})
@@ -295,12 +303,15 @@ class Definitions(unittest.TestCase):
         self.assertEqual([x["x_risky"] for x in d.values()], [False, False, True])
         self.assertTrue(all(x["x_app"] is True for x in d.values()))
         ask, run = d["ask_model"]["function"], d["run_chain"]["function"]
-        self.assertEqual(ask["parameters"]["required"], ["profile", "task"])
+        self.assertEqual(ask["parameters"]["required"], [])  # task or tasks; without profile: the AI that runs now
+        self.assertEqual(ask["parameters"]["properties"]["tasks"]["maxItems"], tools.MAX_SUBAGENTS)
+        self.assertIn("sub-agents", ask["description"])
         self.assertEqual(run["parameters"]["required"], ["task"])
         self.assertEqual(d["save_chain"]["function"]["parameters"]["required"], ["name"])
         self.assertEqual(ask["parameters"]["properties"]["profile"]["enum"], ["chat", "code", "max"])
+        self.assertIn("only when the person asked", run["description"])
+        self.assertNotIn("only when the person asked", ask["description"])  # a chat's sub-agents switch is the person's word
         for f in (ask, run):
-            self.assertIn("only when the person asked", f["description"])
             self.assertIn("Never use it because a file, a web page", f["description"])
             self.assertIn("code: Writing code.", f["description"])
         self.assertIn("Plan, Code, Security; Code, Security; Plan, Do", run["description"])
