@@ -74,7 +74,7 @@ At first only the PC itself can reach the app. When you turn on sharing, others 
 - **The exe isn't code-signed.** Compare it with [`SHA256SUMS.txt`](../download/SHA256SUMS.txt):
 
   ```powershell
-  Get-FileHash .\YSSLabs-Setup-v88.exe
+  Get-FileHash .\YSSLabs-Setup-v89.exe
   ```
 
 - **No outside security audit.** One person made this, mostly with code written by an AI, and tests it with the [automated tests](DEVELOPING.md#tests).

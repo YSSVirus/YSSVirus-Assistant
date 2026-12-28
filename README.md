@@ -128,11 +128,11 @@ These sizes are worked out from what each model needs plus about 5 GB for Window
 
 ## Install
 
-1. Download **YSSLabs-Setup-v88.exe** (17 MB) from the [latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest). The same file is in [`download/`](download/).
+1. Download **YSSLabs-Setup-v89.exe** (17 MB) from the [latest release](https://github.com/YSSVirus/YSSVirus-Assistant/releases/latest). The same file is in [`download/`](download/).
 2. If you like, compare it with [`SHA256SUMS.txt`](download/SHA256SUMS.txt):
 
    ```powershell
-   Get-FileHash .\YSSLabs-Setup-v88.exe
+   Get-FileHash .\YSSLabs-Setup-v89.exe
    ```
 
 3. Run it. Windows warns once because the file isn't code-signed: *More info → Run anyway*. The app itself needs no administrator rights. Turning on WSL 2 for Docker asks for them once.
