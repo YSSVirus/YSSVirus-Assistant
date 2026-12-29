@@ -427,3 +427,16 @@ Experimental, made by one person for their own use first. Expect rough edges, an
 ## Support the project
 
 YSSLabs is free and always will be. If it saves you time and you'd like to say thanks, the **Sponsor** button at the top of this page has the ways to chip in. Every bit goes into keeping it going.
+
+| | Monthly | One time |
+|---|---|---|
+| Thanks and a Sponsor badge | $3 | $5 |
+| Your name in the list below | $10 | $25 |
+| Your bug reports and feature requests looked at first | $25 | $100 |
+| Your logo and link here, issues get priority | $100 | |
+
+[GitHub Sponsors](https://github.com/sponsors/YSSVirus) · [Buy Me a Coffee](https://buymeacoffee.com/ysslabs)
+
+### Supporters
+
+Thank you to everyone who keeps YSSLabs going. *(Be the first!)*
