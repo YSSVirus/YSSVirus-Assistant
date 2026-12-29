@@ -280,7 +280,7 @@ class Sandbox(unittest.TestCase):
         self.kept({"code": "make"})
         self.assertNotIn("out", self.kept({"code": "echo"}, answer="a2")["output"].split("files:")[1].split("\n")[0])
         self.assertEqual(len(self.folders()), 1)  # the old answer's folder went
-        self.kept({"code": "make"}, who="mia|c1")
+        self.kept({"code": "make"}, who="robin|c1")
         self.assertEqual(len(self.folders()), 2)
 
     def test_internet_never_meets_the_kept_files(self):

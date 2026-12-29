@@ -40,6 +40,7 @@ This page has two parts. **[Part 1](#part-1-the-short-version)** is the short ve
 19. [Build and test it yourself](#build-and-test-it-yourself)
 20. [What's in this repository](#whats-in-this-repository)
 21. [Status, licence and credits](#status-licence-and-credits)
+22. [Support the project](#support-the-project)
 
 ---
 
@@ -422,3 +423,7 @@ Experimental, made by one person for their own use first. Expect rough edges, an
 - **Licence:** the project's code is [MIT](LICENSE). Models and extra tools have [their own licences](docs/DEPENDENCIES.md#licence-notes).
 - **Made by** YSSVirus, with most of the code written by Claude (Anthropic).
 - **Stands on** [llama.cpp](https://github.com/ggml-org/llama.cpp), [PyTorch](https://pytorch.org/), open-weight models, and everything on the [dependencies page](docs/DEPENDENCIES.md).
+
+## Support the project
+
+YSSLabs is free and always will be. If it saves you time and you'd like to say thanks, the **Sponsor** button at the top of this page has the ways to chip in. Every bit goes into keeping it going.

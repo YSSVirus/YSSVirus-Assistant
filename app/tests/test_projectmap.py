@@ -108,7 +108,7 @@ class Kept(Base):
 
     def test_each_person_has_their_own(self):
         pm.remark(self.data, "owner", self.game, "a fact of the owner")
-        self.assertNotIn("a fact of the owner", self.ask(self.game / "main.py", person="mia")["text"])
+        self.assertNotIn("a fact of the owner", self.ask(self.game / "main.py", person="robin")["text"])
         self.assertNotEqual(pm.store_file(self.data, "a/../b").parent.name, "..")
 
     def test_the_person_can_edit_switch_off_and_remove(self):

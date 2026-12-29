@@ -31,7 +31,7 @@ def engine() -> Path | None:
     e = os.environ.get("LOCAL_AI_ENGINE")
     if e:
         return Path(e) if Path(e).is_file() else None
-    for cfg in (HERE / "config.toml", Path("C:/Users/Gaming/Documents/claude/claude_projects/projects/local-ai/config.toml")):
+    for cfg in [HERE / "config.toml"] + ([Path(os.environ["LOCAL_AI_DATA"]) / "config.toml"] if os.environ.get("LOCAL_AI_DATA") else []):
         if cfg.is_file():
             m = re.search(r'(?m)^server_binary\s*=\s*"([^"]+)"', cfg.read_text(encoding="utf-8"))
             if m and Path(m[1]).is_file():
