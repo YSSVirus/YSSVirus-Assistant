@@ -3312,7 +3312,7 @@ function paintRemote() {
 function showRemoteAsk(W, ask) {
   if (W.ask && (!ask || ask.id !== W.ask.id)) { W.ask.hold?.(); W.ask.card.remove(); W.ask = null; }
   if (!ask || W.ask) return;
-  const c = { ...(ask.call || {}), status: "waiting" };
+  const c = { ...(ask.call || {}), status: "waiting", asking: true };
   const card = ["share", "choice"].includes(ask.kind) ? h("div.tool", {}) : toolCard(c);
   card.classList.add("remote-ask");
   const entry = { id: ask.id, card, hold: null };

@@ -361,7 +361,7 @@ const ICONS = { ask_model: "i-chain", run_chain: "i-chain", save_chain: "i-file"
 const HOW = { forever: "allowed forever", chat: "allowed in this chat", mode: "not asked (your prompt mode)" };
 
 const STATES = {
-  waiting: ["i-warn", "Needs your OK"], running: ["i-refresh", "Running…"], ok: ["i-check", "Done"],
+  waiting: ["i-warn", "Needs your OK"], queued: ["i-more", "Next in line"], running: ["i-refresh", "Running…"], ok: ["i-check", "Done"],
   error: ["i-x", "Failed"], denied: ["i-x", "Denied"], stopped: ["i-x", "Not run"],
 };
 
@@ -400,15 +400,23 @@ async function lookAt(m, c) {
   } catch (e) { toast(e.message || String(e), { error: true, ms: 7000 }); }
 }
 
+/** A card that asks you now: it says so in its state, even if it was drawn as next in line. */
+function asking(card) {
+  if (!card.classList.contains("tool")) return;
+  card.dataset.state = "waiting";
+  card.querySelector(".tool-state")?.replaceChildren(icon(STATES.waiting[0]), STATES.waiting[1]);
+}
+
 /**
  * Fill (or refill) a card for call c: one line (icon · what · target · state · time) that opens for the
  * exact details and the output. A call waiting for your OK is always open, so you see what you allow.
  */
 export function drawCard(card, c) {
   const d = describe(c);
-  const [ico, word] = STATES[c.status] || STATES.stopped;
+  // every action of a round starts as "waiting"; only the one that really asks says so, the others wait their turn
+  const state = c.status === "waiting" && !c.asking ? "queued" : c.status || "stopped";
+  const [ico, word] = STATES[state] || STATES.stopped;
   const label = c.status === "stopped" && c.at ? "Stopped" : word; // it had started
-  const state = c.status || "stopped";
   card.dataset.state = state;
   if (c.name === "run_app" || c.name === "browser") { card.dataset.live = "1"; app?.liveTool?.(c); } // the live panel may have something to show
   const open = state === "waiting" || card.dataset.open === "true";
@@ -477,6 +485,7 @@ export function toolsList(calls) {
 export function askShare(card, folder, hold) {
   return new Promise((resolve) => {
     const done = (v) => { row.remove(); hold(null); resolve(v); };
+    asking(card);
     hold(done);
     appNeedsInput(app?.chat, "It wants to use a folder you haven't shared");
     const row = h("div.tool-ask", { role: "group", "aria-label": "Share this folder?" },
@@ -499,7 +508,9 @@ export function askShare(card, folder, hold) {
  */
 export function askApproval(card, c, hold, risk = { risk: "medium", reasons: [] }) {
   return new Promise((resolve) => {
-    const done = (v) => { row.remove(); hold(null); resolve(v); };
+    const done = (v) => { row.remove(); delete c.asking; hold(null); resolve(v); };
+    c.asking = true;
+    if (c.status === "waiting") drawCard(card, c); else asking(card); // open, so you see what you allow
     hold(done);
     const high = risk.risk === "high";
     const save = !high && risk.can_save === true;

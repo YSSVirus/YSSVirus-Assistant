@@ -555,6 +555,18 @@ export async function runCases(_, app) {
     }
     ok("browser in words", d("browser", { action: "open", url: "https://e.test" }).detail === "https://e.test" && /item 3/.test(d("browser", { action: "click", n: 3 }).detail) && /send/.test(d("browser", { action: "send", id: "h1" }).title));
     {
+      // every action of a round starts as "waiting": only the one that really asks says so (three sub-agents at once looked as if each needed an OK)
+      const c = { ...call("browser", { action: "open", url: "https://e.test" }), status: "waiting" };
+      const card = document.body.appendChild(T.toolCard(c));
+      ok("next in line: not a question", card.dataset.state === "queued" && /Next in line/.test(card.textContent) && !/Needs your OK/.test(card.textContent) && !card.querySelector(".tool-body"), card.textContent);
+      let stop;
+      T.askApproval(card, c, (fn) => { stop ||= fn; }, { risk: "medium", risky: true, reasons: [] });
+      ok("when it asks: it says so and opens", card.dataset.state === "waiting" && /Needs your OK/.test(card.textContent) && !!card.querySelector(".tool-body") && !!card.querySelector(".tool-ask"), card.textContent);
+      stop("deny");
+      ok("after the answer it no longer asks", !c.asking && !card.querySelector(".tool-ask"));
+      card.remove();
+    }
+    {
       const card = document.body.appendChild(T.toolCard({ ...call("browser", { action: "send", id: "h1" }), status: "waiting" }));
       let stop;
       T.askApproval(card, call("browser", { action: "send", id: "h1" }), (fn) => { stop ||= fn; }, { risk: "medium", risky: true, reasons: ["POST https://e.test (24 bytes)"] });
