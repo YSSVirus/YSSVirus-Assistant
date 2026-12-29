@@ -12,6 +12,7 @@ const FILES = {
   oncall: async (T) => T.runCases(await js("oncall"), await js("tools"), await js("notes"), await js("chat")),
   projects: async (T) => T.runCases(await js("projects"), await js("tools"), await js("chat")),
   notes: async (T) => T.runCases(await js("notes")),
+  tiles: async (T) => T.runCases(await js("tiles")),
   fileindex: async (T) => T.runCases(await js("fileindex")),
   labmemory: async (T) => T.runCases(await js("chat"), await js("notes"), await js("reads"), await js("fileindex"), await js("condense")),
   stuck: async (T) => T.runCases(await js("runaway")),

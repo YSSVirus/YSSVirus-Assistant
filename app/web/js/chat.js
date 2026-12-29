@@ -19,7 +19,8 @@ import { improving } from "./improve.js";
 import { planHint, planText, planCard, planChain, plainReply, readReply, writingReply, finished } from "./plan.js";
 import { untried, checkNote, untriedText } from "./checked.js";
 import { checkRunaway, runawayMessage, noteAsText, NOTE_MSG, repeatsLoop, stuckCheck, stuckMessage, stuckNotice, CHECK_EVERY } from "./runaway.js";
-import { toolState, toolDefs, systemHint, noToolsHint, memoryHint, parseArgs, toolResult, toolCard, toolsList, drawCard, askApproval, askShare, sawLocal, CALL_TOOLS, INSTALLS, subTasks, subOn } from "./tools.js";
+import { toolState, toolDefs, systemHint, noToolsHint, memoryHint, parseArgs, toolResult, toolCard, toolsList, drawCard, askApproval, askShare, sawLocal, CALL_TOOLS, INSTALLS, subTasks, subOn, describe } from "./tools.js";
+import { tileBoard } from "./tileview.js";
 import { writeRoomFor, notesMaxFor, notesBlockFor, applyNotes, archiveWith, notesGone, factsNote, FULL_AGAIN, factsOf, nudgeFor, squeezeSteps, fitAfterCut, notesHintFor, quoteResult, unquoteArgs, partChars, writePart, partText, afterCut } from "./notes.js";
 import { slimRead, askedAgain, readStub } from "./reads.js";
 import { addOutline, indexBlock, nameNudge, INDEX_CHARS } from "./fileindex.js";
@@ -1528,10 +1529,15 @@ function aiEl(m, last) {
   const rounds = m.rounds?.length ? h("div.rounds", {}, m.rounds.map(roundEl)) : null;
   markGroups(rounds, m);
   let steps = null;
-  if (m.steps?.length) { steps = stepList(STEP_VIEW); steps.draw(m.steps); }
+  let board = null;
+  if (m.steps?.length) {
+    steps = stepList(STEP_VIEW); steps.draw(m.steps);
+    board = newBoard(() => ({ steps: m.steps, rounds: m.rounds, live: false }));
+    board.draw();
+  }
   return h("div.msg.ai", { dataset: { id: m.id } },
     m.untested && !live ? h("div.ai-notice.untested", { role: "note" }, icon("i-warn"), h("span", {}, m.untested)) : null,
-    steps?.el, rounds, thinkEl(m, false), m.content || (!m.error && !rounds) ? body : null, plan,
+    board?.el, steps?.el, rounds, thinkEl(m, false), m.content || (!m.error && !rounds) ? body : null, plan,
     m.stopped ? h("div.stopped", {}, "Stopped") : null,
     m.notice && !m.error ? h("div.ai-notice", { role: "note" }, icon("i-warn"), h("span", {}, m.notice)) : null,
     m.error ? errorCard(m) : null,
@@ -1663,6 +1669,10 @@ async function writeAnswer(m) {
   el.append(waitEl);
   live = { ...PART(), chat, m, cur, roundsEl, home: chat, top: m, ctrl, el, t0: performance.now(), tick: 0, steerQ: [], waitEl };
   live.tick = setInterval(tick, 1000);
+  live.board = newBoard(() => ({ steps: m.steps || [], rounds: m.rounds, live: live?.top === m,
+    liveId: live?.top === m ? live.step?.id || "" : "", liveNow: live?.top === m && live.step ? workText(workOf(live)) : "" }));
+  el.prepend(live.board.el);
+  live.board.draw();
   noteDropped(chat, idx);
   app.setStreaming(true);
   appAnswerStarted(chat); // the phone app keeps running until the answer ends
@@ -2052,12 +2062,35 @@ async function runRounds(job) {
 
 const STEP_VIEW = { round: (r) => roundEl(r), think: (s) => thinkEl(s, false), md: (t) => mdBody(t) };
 
+// ---------------------------------------------------------------- the work overview (tiles.js has the rules, tileview.js draws it)
+
+/** An action's name on its tile: what it is and the file or thing it works on. */
+function callLabel(c) {
+  const d = describe(c);
+  const what = String(d.detail || "").split("\n")[0].split("  ·  ")[0].split(/[\\/]/).pop().trim().slice(0, 40);
+  return what ? `${d.title}: ${what}` : d.title;
+}
+/** Show a tile's step (opened) or action in the answer. */
+function openTile(root, t) {
+  const el = !root ? null : t.kind === "tool" ? root.querySelector(`.tool[data-call="${CSS.escape(t.id.slice(2))}"]`) : root.querySelector(`.step[data-id="${CSS.escape(t.id)}"]`);
+  if (!el) return;
+  if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  el.classList.add("tile-flash");
+  setTimeout(() => el.classList.remove("tile-flash"), 1400);
+}
+function newBoard(source) {
+  const b = tileBoard({ source, label: callLabel, open: (t) => openTile(b.el.closest(".msg"), t), off: () => app.prefs?.tiles === "off" });
+  return b;
+}
+
 /** What steps.js needs of the answer it works in. `by`: the action that called other AIs, else "" (a chain the person picked). */
 function stepsHost(job, by = "") {
   const { home, top, ctrl } = job;
   const L = live;
   top.steps ||= [];
-  if (!L.steps) { L.steps = stepList(STEP_VIEW); L.el.prepend(L.steps.el); }
+  if (!L.steps) { L.steps = stepList(STEP_VIEW); if (L.board?.el.isConnected) L.board.el.after(L.steps.el); else L.el.prepend(L.steps.el); }
+  L.board?.draw();
   const pick = (keys) => Object.fromEntries(keys.filter((k) => home.settings[k] !== undefined).map((k) => [k, home.settings[k]]));
   const host = { app, home, ctrl, by, start: L.start, list: top.steps, draw: drawSteps, save: () => app.saveChat(home),
     settings: pick(["tools", "toolsOn", "reasoning", "compact", "condense", "condenseMine", "condenseAt", "condenseKeep"]),
@@ -2075,6 +2108,7 @@ function stepsHost(job, by = "") {
 function drawSteps() {
   const L = live;
   L?.steps?.draw(L.top.steps || [], L.step?.id, L.step ? workText(workOf(L)) : "");
+  L?.board?.draw(); // at once, not only on its next tick: a short step would come and go unseen
 }
 
 /** Stops one step when it has worked for `limit` ms, without stopping the answer. Only its own work counts: not loading a
@@ -3235,10 +3269,17 @@ function paintRemote() {
       statusEl: h("div.remote-status", { role: "status" }, h("span.remote-dot"), h("span")), timeEl: h("div"),
       drawn: [], rounds: -1, thinkEl: null, bodyEl: null, reasoning: 0 };
     el.append(V.roundsEl, V.cur, V.toolEl, V.timeEl, V.statusEl);
+    V.board = newBoard(() => {
+      const r = W.run?.live || {};
+      return { steps: W.m.steps || [], rounds: W.m.rounds, live: watching === W && !ENDED.includes(W.run?.state), liveId: r.step?.id || "",
+        liveNow: r.work ? workText({ ...r.work, title: r.tool?.title }) : "" };
+    });
+    el.prepend(V.board.el);
     const old = W.el?.isConnected ? W.el : document.querySelector(`#thread .msg[data-id="${m.id}"]`);
     if (old) old.replaceWith(el); else $("#thread").append(el);
     W.el = el;
   }
+  V.board?.draw();
   // finished rounds: new ones appended; only the newest may still change (actions finishing, a note added)
   const rounds = m.rounds || [];
   rounds.forEach((r, i) => {
@@ -3256,7 +3297,7 @@ function paintRemote() {
     V.cur.replaceChildren(waitingEl());
   }
   if (m.steps?.length) {
-    if (!V.steps) { V.steps = stepList(STEP_VIEW); V.el.prepend(V.steps.el); }
+    if (!V.steps) { V.steps = stepList(STEP_VIEW); if (V.board) V.board.el.after(V.steps.el); else V.el.prepend(V.steps.el); }
     V.steps.draw(m.steps, live.step?.id, live.work ? workText({ ...live.work, title: live.tool?.title }) : "");
     if (m.steps.some((s) => !s.by)) V.cur.querySelector(".waiting")?.remove(); // a chain: the list says what is going on
   }

@@ -2,6 +2,9 @@
 // screen in lower case without numbers; "lab:" or "library:" in front only counts there. Say what it does, when to change it and
 // what it costs; the example is something a person could really want. Only state what the app really does.
 export const HELP = {
+  // Appearance
+  "work overview": ["When an answer hands work to sub-agents, runs a chain or a plan, or runs several actions at once, a board of tiles at the top of the answer shows each one: working, waiting or done, how long it has run and about how long is left. The estimate comes from how long the same kind of work took before on this device; until it has seen some, it says \"no estimate yet\" rather than guess. Finished tiles fold away after a few seconds. Click a tile to open that step. Off leaves only the list of steps.",
+    "Tiles while three sub-agents check different parts of a project, so you can see which one is slow."],
   // This chat
   "system prompt": ["Standing instructions the AI reads before every message of this chat. Good for a role, a tone or rules. It takes room in the memory every time, so keep it short. Reset puts the profile's own text back.",
     "\"You are a patient maths tutor. Never give the answer first; ask one question at a time.\""],

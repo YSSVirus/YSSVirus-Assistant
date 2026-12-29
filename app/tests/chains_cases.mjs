@@ -151,7 +151,15 @@ export async function runCases(C, S, app) {
     });
     const sysOf = (x) => x.body.messages[0].content;
     await limited("none set", undefined, { reply: async (who, b, n, o) => { if (who === "code") await sleep(600, o.signal); return plain(who, b, n); } }, async (w, ok, chat) => {
-      await C.send(ASK);
+      const sent = C.send(ASK);
+      // v92: the work overview shows the step that works, above the list of steps
+      const tile = await until(() => document.querySelector("#thread .msg.live .tiles:not([hidden]) .tile[data-state=running]"));
+      ok("a running step has a tile", tile, document.querySelector("#thread .msg.live .tiles")?.outerHTML.slice(0, 300));
+      const live = document.querySelector("#thread .msg.live");
+      ok("the board is above the list of steps", live?.querySelector(".tiles")?.nextElementSibling?.classList.contains("steps"), [...(live?.children || [])].map((x) => x.className));
+      await sent;
+      ok("a finished answer keeps a folded board", document.querySelector("#thread .msg.ai:last-child .tiles .tiles-head-words")?.textContent.includes("3 done"),
+        document.querySelector("#thread .msg.ai:last-child .tiles")?.textContent);
       ok("a slow step just goes on", chat.messages.at(-1).steps.every((s) => s.state === "done") && w.sent.length === 3, chat.messages.at(-1).steps.map((s) => [s.name, s.state]));
       ok("and hears nothing about time", w.sent.every((x) => !sysOf(x).includes("minute")), sysOf(w.sent[1]));
     });

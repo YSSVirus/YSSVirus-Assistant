@@ -1038,7 +1038,9 @@ function lookSect() {
     h("div.field", {}, h("div.lab", {}, "Chat look"),
       seg([["line", "Signal line"], ["bubbles", "Bubbles"]], p.chat === "bubbles" ? "bubbles" : "line", (v) => { app.setPref("chat", v); renderDrawer(); }, "Chat look")),
     h("div.field", {}, h("div.lab", {}, "Density"),
-      seg([[false, "Comfortable"], [true, "Compact"]], !!p.compact, (v) => { app.setPref("compact", v); renderDrawer(); }, "Density")));
+      seg([[false, "Comfortable"], [true, "Compact"]], !!p.compact, (v) => { app.setPref("compact", v); renderDrawer(); }, "Density")),
+    h("div.field", {}, h("div.lab", {}, "Work overview"),
+      seg([["auto", "Tiles"], ["off", "Off"]], p.tiles === "off" ? "off" : "auto", (v) => { app.setPref("tiles", v); renderDrawer(); }, "Work overview")));
 }
 
 const SHORTCUTS = [["Search chats", "Ctrl K"], ["New chat", "Ctrl ⇧ O"], ["Settings", "Ctrl ,"], ["Show / hide chats", "Ctrl ⇧ S"],
