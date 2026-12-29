@@ -151,7 +151,13 @@ class Fit(Base):
         for m in cat["models"]:
             src = m["source"]
             self.assertTrue(bool(src.get("hf")) != bool(src.get("ollama")), m["id"])
-            if src.get("hf"):
+            self.assertIn(models_lib.kind(m), models_lib.KINDS, m["id"])
+            if models_lib.kind(m) != "text":   # shown, not installed here: a repo, and what runs it
+                self.assertTrue(config_edit.REPO_RX.match(src["hf"]) and m.get("runs") and m.get("license"), m["id"])
+                self.assertNotIn(m["id"], [x for ids in cat["picks"].values() for x in ids])
+                with self.assertRaises(models_lib.ModelsError):
+                    models_lib.catalog_entry(aictl.ROOT, m["id"])
+            elif src.get("hf"):
                 self.assertTrue(config_edit.REPO_RX.match(src["hf"]) and src.get("quant"), m["id"])
             else:
                 self.assertTrue(config_edit.OLLAMA_RX.match(src["ollama"]), m["id"])

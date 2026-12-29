@@ -44,9 +44,21 @@ def load_catalog(root: Path) -> dict:
             "models": [m for m in data.get("models") or [] if isinstance(m, dict) and m.get("id") and m.get("source")]}
 
 
+# Kinds of AI model the library shows. Only "text" ones run in this app's engine and can be installed from the library;
+# the others are listed so you can see them, with what runs them ("runs"): Voice installs its own, the rest need an engine.
+KINDS = {"text": "Text and chat", "picture": "Pictures", "video": "Video", "speech": "Speech to text", "voice": "Voices",
+         "embedding": "Search by meaning", "music": "Music", "3d": "3D"}
+
+
+def kind(entry: dict) -> str:
+    return entry.get("type") or "text"
+
+
 def catalog_entry(root: Path, cid: str) -> dict:
     for m in load_catalog(root)["models"]:
         if m["id"] == cid:
+            if kind(m) != "text":
+                raise ModelsError(f"{m['name']} isn't a chat model, so it can't be installed here. {m.get('runs') or ''}".strip())
             return m
     raise ModelsError(f"there's no '{cid}' in the library")
 

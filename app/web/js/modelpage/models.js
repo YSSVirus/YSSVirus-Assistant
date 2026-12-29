@@ -9,7 +9,7 @@ import { templatesView } from "../templates.js";
 import { watchHelp } from "../help.js";
 
 const M = { app: null, data: null, tab: "installed", results: null, searching: false,
-  goal: "everyday", filter: { maker: "", source: "hf", fits: false, tag: "", moe: false }, q: "", ollama: "", link: "" };
+  goal: "everyday", filter: { kind: "text", maker: "", source: "hf", fits: false, tag: "", moe: false }, q: "", ollama: "", link: "" };
 let pollTimer = 0;
 
 const api = {
@@ -339,7 +339,10 @@ export const moeWords = (e) => (!e?.moe ? "" : [e.total_b ? `${Math.round(e.tota
 function libraryTab() {
   const lib = M.data.library || [];
   const F = M.filter;
-  const base = lib.filter((e) => (!F.source || (F.source === "ollama") === !!e.source.ollama)
+  const kinds = M.data.kinds || { text: "Text and chat" };
+  const kindOf = (e) => e.type || "text";
+  const ofKind = (k) => lib.filter((e) => !k || kindOf(e) === k).length;
+  const base = lib.filter((e) => (!F.kind || kindOf(e) === F.kind) && (!F.source || (F.source === "ollama") === !!e.source.ollama)
     && (!F.fits || ["good", "ok"].includes(e.fit?.level)) && (!F.tag || tagsOf(e).includes(F.tag)) && (!F.moe || e.moe));
   const count = new Map();
   for (const e of lib) count.set(e.maker, 0);
@@ -356,6 +359,11 @@ function libraryTab() {
         oninput: (e) => { M.q = e.target.value; } }),
       h("button.btn", { type: "submit", disabled: M.searching }, icon("i-search"), M.searching ? "Searching…" : "Search")),
     M.results ? searchResults() : null,
+    h("div.mp-chips.mp-kinds", { role: "group", "aria-label": "Kind of model" },
+      [["", "Every kind"], ...Object.entries(kinds)].map(([k, text]) => h("button.mp-chip", { type: "button", "aria-pressed": String(F.kind === k),
+        disabled: !ofKind(k), onclick: () => { M.filter.kind = k; M.filter.source = k === "text" ? "hf" : ""; draw(); } }, text, h("span.hint", {}, String(ofKind(k)))))),
+    F.kind && F.kind !== "text" ? h("p.hint", {}, "These are other kinds of AI model, shown so you can see what exists. Greyed ones need an engine this app doesn't have yet, so they have no Install; "
+      + "speech and voice models are installed from Settings → Voice. Pictures and videos made with code work today: ask any model, it uses make_media.") : null,
     h("div.mp-chips", { role: "group", "aria-label": "Maker" }, chip("", "All makers", base.length), makers.map(([k, n]) => chip(k, k, n))),
     h("div.lab-toolbar.mp-filters", {},
       h("select", { "aria-label": "Good for", onchange: (e) => set("tag", e.target.value) },
@@ -368,7 +376,7 @@ function libraryTab() {
     F.moe ? h("p.hint", {}, "A mixture of experts is a big model that uses only a few of its parts for each word. It knows what a big model knows and writes about as fast as a small one. "
       + "It still needs the memory of a big one; this app keeps the parts in normal memory, so a small graphics card is enough.") : null,
     ...(groups.length ? groups.map(([k, es]) => h("section.mp-group", {}, h("h4", {}, k), h("div.lab-cards", {}, es.map(libCard))))
-      : [h("p.lab-empty", {}, "Nothing matches. ", h("button.linkish", { type: "button", onclick: () => { M.filter = { maker: "", source: "hf", fits: false, tag: "", moe: false }; draw(); } }, "Show everything"))]),
+      : [h("p.lab-empty", {}, "Nothing matches. ", h("button.linkish", { type: "button", onclick: () => { M.filter = { kind: "", maker: "", source: "hf", fits: false, tag: "", moe: false }; draw(); } }, "Show everything"))]),
     h("p.hint", {}, `Nothing is downloaded until you click Install. Every download is compared with the original and checked for malware before it is used. Sizes were read on ${M.data.checked || "?"}; "Runs well" is worked out from this PC's memory and graphics card.`),
     h("div.lab-sub", {}, h("h4", {}, "Any model from the Ollama library"),
       h("form.mp-row", { onsubmit: (e) => { e.preventDefault(); if (M.ollama.trim()) install({ link: "ollama:" + M.ollama.trim().replace(/^ollama:/i, "") }); } },
@@ -380,7 +388,18 @@ function libraryTab() {
 }
 
 function libCard(e) {
-  const src = e.source.hf ? `Hugging Face · ${e.source.hf}` : `Ollama · ${e.source.ollama}`;
+  const src = e.source.hf ? `Hugging Face · ${e.source.hf}${e.source.file ? ` · ${e.source.file}` : ""}` : `Ollama · ${e.source.ollama}`;
+  if ((e.type || "text") !== "text") {
+    const here = e.with === "voice";
+    return h("div.lab-card.mp-card.mp-lib" + (here ? "" : ".mp-off"), { title: here ? "" : "This app can't run this kind of model yet" },
+      h("b", { title: src }, e.name, h("span.tag.muted", {}, (M.data.kinds || {})[e.type] || e.type)),
+      whoLine(e.origin),
+      h("span.hint", {}, e.about),
+      h("span.hint" + (here ? "" : ".mp-needs"), {}, e.runs || "This app can't run it yet."),
+      e.gated ? h("span.hint", {}, "You accept the maker's terms on Hugging Face before it can be downloaded.") : null,
+      h("div.mp-tags", {}, licence(e.license)),
+      h("div.mp-foot", {}, h("span.hint", {}, `${e.size_gb >= 1 ? e.size_gb + " GB" : Math.round(e.size_gb * 1000) + " MB"}`)));
+  }
   return h("div.lab-card.mp-card.mp-lib", {},
     h("b", { title: src }, e.name, e.installed ? h("span.tag", {}, "Installed") : e.listed ? h("span.tag.muted", {}, "In the list") : null),
     whoLine(e.origin),

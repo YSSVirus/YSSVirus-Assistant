@@ -1,6 +1,6 @@
 {
-  "about": "Models you can install from Settings → Models → Library. Nothing here is downloaded until someone clicks Install. Sizes, quants and parameter counts were read from Hugging Face's API and Ollama's registry on the date in 'checked'; refresh them (and add new models) from a fresh check, never from memory. 'vendors' = whose Hugging Face accounts are the maker's own; 'packers' = well-known people who repack models (verified = Hugging Face's badge on that date); 'picks' = this app's order for Pick for me, best first: what the app was built and tested with comes first, it is no ranking of quality.",
-  "checked": "2026-12-26",
+  "about": "Models you can install, and other kinds of AI models (pictures, video, speech, voices, search by meaning, music, 3D) to see; only the ones this app can run have Install. from Settings → Models → Library. Nothing here is downloaded until someone clicks Install. Sizes, quants and parameter counts were read from Hugging Face's API and Ollama's registry on the date in 'checked'; refresh them (and add new models) from a fresh check, never from memory. 'vendors' = whose Hugging Face accounts are the maker's own; 'packers' = well-known people who repack models (verified = Hugging Face's badge on that date); 'picks' = this app's order for Pick for me, best first: what the app was built and tested with comes first, it is no ranking of quality.",
+  "checked": "2026-12-29",
   "vendors": {
     "Qwen": ["Qwen"],
     "Google": ["google"],
@@ -18,14 +18,25 @@
     "Z.ai": ["zai-org"],
     "Moonshot AI": ["moonshotai"],
     "MiniMax": ["MiniMaxAI"],
-    "Ai2": ["allenai"]
+    "Ai2": ["allenai"],
+    "Stability AI": ["stabilityai"],
+    "Black Forest Labs": ["black-forest-labs"],
+    "Alibaba (Wan)": ["Wan-AI"],
+    "Lightricks": ["Lightricks"],
+    "Rhasspy (Piper)": ["rhasspy"],
+    "hexgrad": ["hexgrad"],
+    "Nomic AI": ["nomic-ai"],
+    "BAAI": ["BAAI"],
+    "Tencent": ["tencent"]
   },
   "packers": {
     "unsloth": {"name": "Unsloth", "verified": true},
     "ggml-org": {"name": "the llama.cpp team", "verified": false},
     "lmstudio-community": {"name": "LM Studio", "verified": false},
     "bartowski": {"name": "bartowski", "verified": false},
-    "mradermacher": {"name": "mradermacher", "verified": false}
+    "mradermacher": {"name": "mradermacher", "verified": false},
+    "city96": {"name": "city96", "verified": false},
+    "ggerganov": {"name": "the whisper.cpp team", "verified": false}
   },
   "picks": {
     "everyday": ["qwen4-35b-a3b", "gemma-4-26b-a4b-qat", "gpt-oss-20b", "muse-glimmer-1.5-30b", "gemma-4-12b-qat", "qwen3.5-9b", "gemma-4-e4b-qat", "qwen3.5-4b", "gemma-4-e2b-qat", "lfm3-1.7b"],
@@ -87,6 +98,25 @@
     {"id": "ollama-phi4-mini", "name": "Phi-4 mini", "maker": "Microsoft", "license": "mit", "about": "From the Ollama library.", "source": {"ollama": "phi4-mini:latest"}, "size_gb": 2.5, "moe": false, "total_b": 3.8, "vision": false, "context": 32768, "tags": ["chat", "small"]},
     {"id": "ollama-muse-glimmer", "name": "Muse Glimmer 30B", "maker": "Meta", "license": "apache-2.0", "about": "From the Ollama library.", "source": {"ollama": "muse-glimmer:30b"}, "size_gb": 16.8, "moe": false, "total_b": 27.9, "vision": true, "context": 32768, "tags": ["chat", "code", "reasoning"]},
     {"id": "ollama-gemma4-e2b", "name": "Gemma 4 E2B", "maker": "Google", "license": "apache-2.0", "about": "From the Ollama library.", "source": {"ollama": "gemma4:e2b"}, "size_gb": 3.5, "moe": false, "total_b": 4.6, "vision": true, "context": 32768, "tags": ["chat", "small"]},
-    {"id": "ollama-granite4.2-8b", "name": "Granite 4.2 8B", "maker": "IBM", "license": "apache-2.0", "about": "From the Ollama library.", "source": {"ollama": "granite4.2:8b"}, "size_gb": 5.4, "moe": false, "total_b": 8.8, "vision": false, "context": 32768, "tags": ["chat", "code", "small"]}
+    {"id": "ollama-granite4.2-8b", "name": "Granite 4.2 8B", "maker": "IBM", "license": "apache-2.0", "about": "From the Ollama library.", "source": {"ollama": "granite4.2:8b"}, "size_gb": 5.4, "moe": false, "total_b": 8.8, "vision": false, "context": 32768, "tags": ["chat", "code", "small"]},
+    {"id": "sdxl-base-1.0", "name": "Stable Diffusion XL 1.0", "maker": "Stability AI", "license": "openrail++", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "about": "The classic open picture maker: pictures from a description, 1024×1024. Huge choice of add-ons from the community.", "source": {"hf": "stabilityai/stable-diffusion-xl-base-1.0", "file": "sd_xl_base_1.0.safetensors"}, "size_gb": 6.94, "tags": []},
+    {"id": "sdxl-turbo", "name": "SDXL Turbo", "maker": "Stability AI", "license": "other", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "about": "SDXL made fast: a picture in 1 to 4 steps instead of 30, at 512×512. Not for commercial use without the maker's licence.", "source": {"hf": "stabilityai/sdxl-turbo", "file": "sd_xl_turbo_1.0_fp16.safetensors"}, "size_gb": 6.94, "tags": []},
+    {"id": "sd-3.5-medium", "name": "Stable Diffusion 3.5 Medium", "maker": "Stability AI", "license": "other", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "gated": true, "about": "Newer Stable Diffusion: better at text inside pictures and at following long descriptions. You accept its terms on Hugging Face first.", "source": {"hf": "stabilityai/stable-diffusion-3.5-medium", "file": "sd3.5_medium.safetensors"}, "size_gb": 5.11, "tags": []},
+    {"id": "flux1-schnell", "name": "FLUX.1 schnell", "maker": "Black Forest Labs", "license": "apache-2.0", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "gated": true, "about": "One of the best open picture makers, in 1 to 4 steps. Big (12 billion parameters); this is the full file. You accept its terms on Hugging Face first.", "source": {"hf": "black-forest-labs/FLUX.1-schnell", "file": "flux1-schnell.safetensors"}, "size_gb": 23.78, "tags": []},
+    {"id": "flux1-schnell-q4", "name": "FLUX.1 schnell (4-bit)", "maker": "Black Forest Labs", "license": "apache-2.0", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "about": "The same FLUX.1 schnell packed to a quarter of the size, for graphics cards with less memory.", "source": {"hf": "city96/FLUX.1-schnell-gguf", "file": "flux1-schnell-Q4_K_S.gguf"}, "size_gb": 6.78, "tags": ["small"]},
+    {"id": "flux1-dev", "name": "FLUX.1 dev", "maker": "Black Forest Labs", "license": "other", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "gated": true, "about": "FLUX's higher-quality version (more steps). Free for personal and research use; work use needs the maker's licence.", "source": {"hf": "black-forest-labs/FLUX.1-dev", "file": "flux1-dev.safetensors"}, "size_gb": 23.8, "tags": []},
+    {"id": "qwen-image", "name": "Qwen-Image", "maker": "Qwen", "license": "apache-2.0", "type": "picture", "runs": "Needs a picture engine, which YSSLabs doesn't have yet. make_media can already draw pictures with code.", "about": "Qwen's picture maker (20 billion parameters), very good at writing text inside pictures. Very big: many files together.", "source": {"hf": "Qwen/Qwen-Image"}, "size_gb": 57.7, "tags": []},
+    {"id": "wan2.1-t2v-1.3b", "name": "Wan 2.1 text-to-video 1.3B", "maker": "Alibaba (Wan)", "license": "apache-2.0", "type": "video", "runs": "Needs a video engine, which YSSLabs doesn't have yet. make_media can already make videos with code.", "about": "Short videos from a description, small enough for a normal graphics card (about 8 GB). Slow: minutes for a few seconds of video.", "source": {"hf": "Wan-AI/Wan2.1-T2V-1.3B"}, "size_gb": 17.6, "tags": ["small"]},
+    {"id": "ltx-video-2b", "name": "LTX-Video 2B (distilled)", "maker": "Lightricks", "license": "other", "type": "video", "runs": "Needs a video engine, which YSSLabs doesn't have yet. make_media can already make videos with code.", "about": "Fast video maker: from a description or from a picture. Read the maker's licence before work use.", "source": {"hf": "Lightricks/LTX-Video", "file": "ltxv-2b-0.9.8-distilled.safetensors"}, "size_gb": 6.34, "tags": []},
+    {"id": "whisper-base", "with": "voice", "name": "Whisper base", "maker": "OpenAI", "license": "mit", "type": "speech", "runs": "Used by Voice: Settings → Voice installs it and checks it.", "about": "Turns speech into text, quickly, on the processor. The one Voice starts with.", "source": {"hf": "ggerganov/whisper.cpp", "file": "ggml-base.bin"}, "size_gb": 0.15, "tags": ["small"]},
+    {"id": "whisper-small", "with": "voice", "name": "Whisper small", "maker": "OpenAI", "license": "mit", "type": "speech", "runs": "Used by Voice: Settings → Voice installs it and checks it.", "about": "More accurate speech to text than base, still fine on the processor.", "source": {"hf": "ggerganov/whisper.cpp", "file": "ggml-small.bin"}, "size_gb": 0.49, "tags": ["small"]},
+    {"id": "whisper-large-v3-turbo", "with": "voice", "name": "Whisper large v3 turbo", "maker": "OpenAI", "license": "mit", "type": "speech", "runs": "Used by Voice: Settings → Voice installs it and checks it.", "about": "The most accurate Whisper that is still quick; best with a graphics card.", "source": {"hf": "ggerganov/whisper.cpp", "file": "ggml-large-v3-turbo.bin"}, "size_gb": 1.63, "tags": []},
+    {"id": "piper-voices", "with": "voice", "name": "Piper voices", "maker": "Rhasspy (Piper)", "license": "mit", "type": "voice", "runs": "Used by Voice: Settings → Voice installs it and checks it.", "about": "Reads answers aloud in a natural voice, fast on the processor. 197 voices in many languages, each about 60 MB.", "source": {"hf": "rhasspy/piper-voices", "file": "en/en_US/lessac/medium/en_US-lessac-medium.onnx"}, "size_gb": 0.06, "tags": ["small"]},
+    {"id": "kokoro-82m", "name": "Kokoro 82M", "maker": "hexgrad", "license": "apache-2.0", "type": "voice", "runs": "Needs a voice engine YSSLabs doesn't have yet; Voice uses Piper.", "about": "A very natural-sounding small voice model (82 million parameters).", "source": {"hf": "hexgrad/Kokoro-82M", "file": "kokoro-v1_0.pth"}, "size_gb": 0.33, "tags": ["small"]},
+    {"id": "nomic-embed-text-1.5", "name": "Nomic Embed Text 1.5", "maker": "Nomic AI", "license": "apache-2.0", "type": "embedding", "runs": "For searching by meaning. YSSLabs' memory doesn't use these yet.", "about": "Turns text into numbers so you can search by meaning instead of exact words.", "source": {"hf": "nomic-ai/nomic-embed-text-v1.5-GGUF", "file": "nomic-embed-text-v1.5.Q8_0.gguf"}, "size_gb": 0.15, "tags": ["small"]},
+    {"id": "bge-m3", "name": "BGE-M3", "maker": "BAAI", "license": "mit", "type": "embedding", "runs": "For searching by meaning. YSSLabs' memory doesn't use these yet.", "about": "Search by meaning in more than 100 languages, also long documents.", "source": {"hf": "BAAI/bge-m3", "file": "pytorch_model.bin"}, "size_gb": 2.27, "tags": []},
+    {"id": "musicgen-small", "name": "MusicGen small", "maker": "Meta", "license": "cc-by-nc-4.0", "type": "music", "runs": "Needs a music engine, which YSSLabs doesn't have yet.", "about": "Short pieces of music from a description. Not for commercial use.", "source": {"hf": "facebook/musicgen-small", "file": "model.safetensors"}, "size_gb": 2.36, "tags": ["small"]},
+    {"id": "triposr", "name": "TripoSR", "maker": "Stability AI", "license": "mit", "type": "3d", "runs": "Needs a 3D engine, which YSSLabs doesn't have yet. The CAD tool already makes exact parts.", "about": "A 3D model from one picture, in seconds.", "source": {"hf": "stabilityai/TripoSR", "file": "model.ckpt"}, "size_gb": 1.68, "tags": ["small"]},
+    {"id": "hunyuan3d-2", "name": "Hunyuan3D 2", "maker": "Tencent", "license": "other", "type": "3d", "runs": "Needs a 3D engine, which YSSLabs doesn't have yet. The CAD tool already makes exact parts.", "about": "Detailed 3D models with colours from a picture. Read the maker's licence before work use.", "source": {"hf": "tencent/Hunyuan3D-2", "file": "hunyuan3d-dit-v2-0-turbo/model.fp16.safetensors"}, "size_gb": 4.93, "tags": []}
   ]
 }

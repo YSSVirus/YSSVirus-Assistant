@@ -14,7 +14,10 @@ export async function runCases() {
     models: [row("fine", { origin: org("Google", "Google", "official"), check: { at: 1, level: "ok", checks: [{ what: "format", ok: true, text: "<b>ok</b>" }] } }),
       row("slowone", { loaded: true, fit: fit("slow"), origin: org("Qwen", "Someone", "other", true), check: null }),
       row("evil", { origin: org("", "nobody", "other"), check: { at: 1, level: "bad", checks: [{ what: "defender", ok: false, text: "Defender found X" }] } })],
-    library: [lib("g1", "Google", { vision: true, moe: true, total_b: 25.2, active_b: 4 }), lib("g2", "Google", { fit: fit("too_big") }), lib("m1", "Meta", { tags: ["code"], license: "llama4" }), lib("o1", "Meta", { source: { ollama: "o:1" } })],
+    library: [lib("g1", "Google", { vision: true, moe: true, total_b: 25.2, active_b: 4 }), lib("g2", "Google", { fit: fit("too_big") }), lib("m1", "Meta", { tags: ["code"], license: "llama4" }), lib("o1", "Meta", { source: { ollama: "o:1" } }),
+      lib("p1", "Stability", { type: "picture", runs: "Needs a picture engine, which YSSLabs doesn't have yet.", gated: true, source: { hf: "x/p1", file: "a.safetensors" } }),
+      lib("w1", "OpenAI", { type: "speech", with: "voice", runs: "Used by Voice: Settings → Voice installs it and checks it.", size_gb: 0.15 })],
+    kinds: { text: "Text and chat", picture: "Pictures", video: "Video", speech: "Speech to text" },
     auto: { mode: "offer", advice: null, picks: { everyday: { label: "Everyday", id: "g1", name: "Gee One", size_gb: 5, why: "It fits", have: false, loaded: false, listed_as: null, origin: org("Google", "Google", "official") },
       code: { label: "Coding" } } } };
   app.api.req = async (m, p, b, o) => { if (p !== "/api/models") return was.call(app.api, m, p, b, o); if (m === "GET") return structuredClone(data); sent.push(b); return { ok: true }; };
@@ -35,6 +38,14 @@ export async function runCases() {
     tab("More models");
     const cards = () => [...box.querySelectorAll(".mp-lib > b")].map((x) => x.firstChild.textContent);
     ok("grouped by maker, Hugging Face first", cards().join() === "g1,g2,m1", cards());
+    const kindChips = () => [...box.querySelectorAll(".mp-kinds button")];
+    ok("a chip per kind, with counts; one with none can't be picked", /Text and chat4/.test(kindChips().map((b) => b.textContent).join()) && kindChips().find((b) => /^Video/.test(b.textContent))?.disabled, kindChips().map((b) => b.textContent));
+    press("Pictures", box.querySelector(".mp-kinds"));
+    ok("a picture model: greyed, what it needs, its terms, no Install", cards().join() === "p1" && box.querySelector(".mp-lib.mp-off") && /picture engine/.test(text())
+      && /accept the maker's terms/.test(text()) && !box.querySelector(".mp-lib button"), [cards(), text().slice(0, 300)]);
+    press("Speech to text", box.querySelector(".mp-kinds"));
+    ok("speech: not greyed, Voice runs it, 150 MB", cards().join() === "w1" && !box.querySelector(".mp-lib.mp-off") && /Used by Voice/.test(text()) && /150 MB/.test(text()), text().slice(0, 300));
+    press("Text and chat", box.querySelector(".mp-kinds"));
     press("Meta");
     ok("a maker's own", cards().join() === "m1", cards());
     ok("its licence and what it is good for", /Coding/.test(text()) && /Own terms/.test(text()));
@@ -49,7 +60,7 @@ export async function runCases() {
     press("Google");
     const s2 = box.querySelector("select[aria-label='Good for']");
     s2.value = "medical"; s2.dispatchEvent(new Event("change"));
-    ok("nothing left: a way back", /Nothing matches/.test(text()) && press("Show everything") && cards().length === 3, cards());
+    ok("nothing left: a way back", /Nothing matches/.test(text()) && press("Show everything") && cards().length === 5, cards());
 
     tab("My models");
     const card = (n) => [...box.querySelectorAll(".mp-inst")].find((x) => x.querySelector("b").textContent === n);

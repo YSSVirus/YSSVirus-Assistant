@@ -928,6 +928,10 @@ label.check.inline input{margin-top:0}
 .mp-chip:hover{background:var(--hover)}
 .mp-chip[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
 .mp-chip:disabled{opacity:.45}
+.mp-off{opacity:.55}
+.mp-off:hover{opacity:.8}
+.mp-needs{font-style:italic}
+.mp-kinds{margin-bottom:6px}
 .mp-search{margin-bottom:16px}
 .mp-group{margin-bottom:26px}
 .mp-group>h4{font-size:15px;margin:18px 0 10px;color:var(--ink)}

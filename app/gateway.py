@@ -1508,7 +1508,7 @@ class Gateway:
             src = e["source"]
             key = ("hf", src["hf"], src.get("quant", "").lower()) if src.get("hf") else ("ollama", src.get("ollama", ""), "")
             here = key in have
-            lib.append({**e, "fit": models_lib.fit(e["size_gb"], e, mach, installed=here, need_gb=e.get("need_gb")),
+            lib.append({**e, "type": models_lib.kind(e), "fit": models_lib.fit(e["size_gb"], e, mach, installed=here, need_gb=e.get("need_gb")),
                         "origin": models_lib.origin_of(cat, e), "installed": here, "listed": key in listed})
         recs = models_safety.records(self.data_dir)
         for r in inst["models"]:
@@ -1531,7 +1531,7 @@ class Gateway:
                            "origin": models_lib.origin_of(cat, e), "why": models_lib.why_pick(e, goal)} if e else {})}
         ck = self.model_check
         return {"machine": mach, "auto": {"mode": self.auto_mode(), "picks": picks, "advice": self.advice()},
-                "check": {k: v for k, v in ck.items() if k != "cancel"} if ck else None, **inst, "library": lib, "checked": cat.get("checked"),
+                "check": {k: v for k, v in ck.items() if k != "cancel"} if ck else None, **inst, "library": lib, "kinds": models_lib.KINDS, "checked": cat.get("checked"),
                 "setup": self.setup_status(), "queue": list(self.model_queue)}
 
     def queue_download(self, name: str, who: dict | None) -> dict:
