@@ -45,16 +45,20 @@ addEventListener("message", (e) => {
 });
 
 let opening = null;
+export const DRAW = { wait: 20000 }; // how long the drawing box may take to start (the cases make it shorter)
 function box() {
   opening ||= new Promise((ok, no) => {
     frame = h("iframe.draw-box", { src: "draw.html", sandbox: "allow-scripts", "aria-hidden": "true", tabindex: -1, title: "Draws diagrams" });
     ready = ok;
-    setTimeout(() => no(new Error("The part that draws diagrams didn't load")), 20000);
+    setTimeout(() => no(Object.assign(new Error("The part that draws diagrams didn't load"), { box: true })), DRAW.wait);
     document.body.append(frame);
   }).catch((e) => { closeBox(); throw e; });
   return opening;
 }
 function closeBox() { frame?.remove(); frame = null; opening = null; }
+
+/** Whether this browser runs the drawing box at all (some built-in browsers block scripts in a sandboxed frame). */
+export const canDraw = () => box().then(() => true, () => false);
 
 /** Labels with brackets in them are what models get wrong most: A[Cost (yearly)] → A["Cost (yearly)"]. */
 export const mended = (code) => (/^\s*(---[\s\S]*?---\s*)?(%%.*\n\s*)*(flowchart|graph)\b/.test(code)
@@ -79,7 +83,7 @@ function drawOnce(code, dark) {
     waiting.set(id, { ok, no, timer: setTimeout(() => { // stuck in the drawing: a new box, the page itself never hangs
       waiting.delete(id);
       closeBox();
-      no(new Error("Drawing it took too long"));
+      no(Object.assign(new Error("Drawing it took too long"), { box: true }));
     }, 20000) });
     frame.contentWindow.postMessage({ id, code, dark }, "*");
   }));
@@ -91,6 +95,7 @@ export async function drawDiagram(code, dark = isDark()) {
   if (drawn.has(key)) return drawn.get(key);
   let got;
   try { got = await drawOnce(text, dark); } catch (e) {
+    if (e.box) throw e; // the box itself failed: mending the text won't help
     const again = mended(text);
     if (again === text) throw e;
     try { got = await drawOnce(again, dark); } catch { throw e; }
@@ -147,8 +152,13 @@ export function diagramCard(code, { last = false, plain = false } = {}) {
     pic.replaceChildren(h("button.make-open", { type: "button", title: "Larger", "aria-label": `${name}: larger`, onclick: () => enlarge(d, name) }, h("img", { src: svgUrl(d.svg), alt: `${name}: ${code.replace(/\s+/g, " ").slice(0, 300)}`, width: d.w, height: d.h })));
     bar.replaceChildren(btn("Picture", () => save("png"), "i-download"), btn("SVG", () => save("svg"), "i-download"), btn("Text", see));
   }, (e) => {
-    pic.replaceChildren(h("p.plan-note", {}, icon("i-warn"), h("span", {}, "This diagram has a mistake in it, so it can't be drawn.")));
     src.hidden = false;
+    if (e.box) { // the browser, not the diagram: the model can't put that right, and saying it made a mistake would be wrong
+      pic.replaceChildren(h("p.plan-note.draw-box-failed", {}, icon("i-warn"), h("span", {}, "This browser didn't start the part that draws diagrams, so it isn't drawn here. Its text is below; it shows as a picture in a normal browser such as Chrome or Edge.")));
+      bar.replaceChildren(btn("Try again", () => { pic.replaceChildren(h("p.hint", { role: "status" }, "Drawing…")); show(); }), btn("Text", see));
+      return;
+    }
+    pic.replaceChildren(h("p.plan-note", {}, icon("i-warn"), h("span", {}, "This diagram has a mistake in it, so it can't be drawn.")));
     bar.replaceChildren(...[last && app?.sendWords ? btn("Ask it to fix this", () => app.sendWords(`The diagram can't be drawn. The error is:\n\n${e.message}\n\nSend the whole diagram again without that mistake.`), null, ".primary") : null].filter(Boolean));
   });
   show();

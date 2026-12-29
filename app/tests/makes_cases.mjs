@@ -33,14 +33,32 @@ export async function runCases(R, M, W, C, app) {
   ok("other shapes stay", M.mended("flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]") === "flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]", M.mended("flowchart LR\n A([x (a)]) --> B[[y]] --> C[(z)]"));
   const vl = M.vennLists('venn\n  set A["Cats: quiet, climb, groom themselves"]\n  union A,B["Both"]');
   ok("a long Venn label becomes a list", vl === 'venn\n  set A["Cats"]\n    text t1["quiet"]\n    text t2["climb"]\n    text t3["groom themselves"]\n  union A,B["Both"]' && M.vennLists(vl) === vl, vl);
-  el = show(`${F}mermaid\nvenn\n  set A["Cats"]\n  set B["Dogs"]\n  union A,B["Pets"]\n${F}`);
-  document.body.append(el);
-  const img = await until(() => el.querySelector(".make-pic img"), 25000);
-  ok("a Venn diagram is drawn, as an image only", !!img && img.src.startsWith("data:image/svg+xml") && !el.querySelector("svg.venn, iframe") && /Venn/.test(el.querySelector(".make-head b").textContent), el.innerHTML.slice(0, 300));
+  // Some built-in browsers (the one these cases often run in) never run scripts in a sandboxed frame. Diagrams then can't
+  // be drawn at all, and the card must say it is the browser, never that the diagram has a mistake.
+  const wait = M.DRAW.wait;
+  M.DRAW.wait = 4000;
+  const drawsHere = await M.canDraw();
+  M.DRAW.wait = wait;
+  let img = null;
+  if (drawsHere) {
+    el = show(`${F}mermaid\nvenn\n  set A["Cats"]\n  set B["Dogs"]\n  union A,B["Pets"]\n${F}`);
+    document.body.append(el);
+    img = await until(() => el.querySelector(".make-pic img"), 25000);
+  }
+  if (!drawsHere) {
+    M.DRAW.wait = 300;
+    const card = M.diagramCard('venn\n  set A["Cats"]\n  set B["Dogs"]\n  union A,B["Pets"]');
+    const said = await until(() => card.querySelector(".draw-box-failed"), 8000);
+    M.DRAW.wait = wait;
+    ok("a browser that can't draw: it says so, and blames no diagram", said && !/mistake/.test(card.textContent) && /Try again/.test(card.textContent), card.textContent);
+    console.warn("makes: this browser doesn't run the drawing box, so the Venn picture itself was not checked here");
+  } else ok("a Venn diagram is drawn, as an image only", !!img && img.src.startsWith("data:image/svg+xml") && !el.querySelector("svg.venn, iframe") && /Venn/.test(el.querySelector(".make-head b").textContent), el.innerHTML.slice(0, 300));
   if (img) ok("and becomes a PNG", (await M.pngOf(await M.drawDiagram('venn\n  set A["Cats"]\n  set B["Dogs"]\n  union A,B["Pets"]', false))).size > 2000);
   el.remove();
+  if (!drawsHere) M.DRAW.wait = 300;
   el = show(`${F}mermaid\nflowchart LR\n A -->\n${F}`);
-  ok("a faulty one says so and shows its text", !!(await until(() => /mistake/.test(el.textContent), 25000)) && /A -->/.test(el.textContent), el.textContent);
+  ok("a faulty one says so and shows its text", !!(await until(() => (drawsHere ? /mistake/ : /didn't start the part that draws/).test(el.textContent), 25000)) && /A -->/.test(el.textContent), el.textContent);
+  M.DRAW.wait = wait;
   const evil = await M.drawDiagram('flowchart LR\n A["<img src=x onerror=alert(1)><script>1</script>"] --> B\n click A "javascript:alert(1)"').catch((e) => e);
   ok("nothing dangerous comes out", evil instanceof Error || !((d) => d.querySelector("script,foreignObject,parsererror") || [...d.querySelectorAll("*")].some((x) => [...x.attributes].some((a) => /^on/i.test(a.name) || /javascript:/i.test(a.value))))(new DOMParser().parseFromString(evil.svg, "image/svg+xml")), evil.svg?.slice(0, 300));
 
