@@ -76,6 +76,7 @@ The app has three areas:
 | **[Diagrams](docs/GUIDE.md#diagrams-and-files-to-download)** | Draws Venn diagrams, flowcharts, timelines, mind maps, charts and more, with every model | None |
 | **[Files to download](docs/GUIDE.md#diagrams-and-files-to-download)** | PDF, Excel, Word and PowerPoint, made from the answer. Nothing on your PC changes, so it needs no permission | None (PDF uses Edge or Chrome) |
 | **[Translate](docs/GUIDE.md#translating-any-language)** | Any language the model knows. It remembers how you want words said | None |
+| **Pictures and videos** | Every model can make them with make_media: posters, logos, charts, photo edits, GIFs, animations, slideshows, cut or captioned clips. It writes the code that draws them in a sealed-off box and you see them in the chat | [Video tools](docs/DEPENDENCIES.md#video-tools) |
 | **CAD parts** | Makes exact 3D parts from a description (STEP, STL) and shows them | [CAD tools](docs/DEPENDENCIES.md#cad-tools) |
 | **Look inside programs** | Reads what an exe does without starting it | [Ghidra](docs/DEPENDENCIES.md#ghidra) |
 | **Voice** | Talk to it and have answers read aloud, all on your PC | [Speech](docs/DEPENDENCIES.md#speech-to-text) and [voice](docs/DEPENDENCIES.md#natural-voice) |
@@ -341,7 +342,7 @@ The program uses **no pip packages and no npm packages to install**: only Python
 | [Node.js](docs/DEPENDENCIES.md#nodejs) | Runs JavaScript apps | Optional | MIT and others |
 | [CAD tools](docs/DEPENDENCIES.md#cad-tools) (CadQuery, Open CASCADE) | 3D parts | Optional | Apache-2.0, LGPL and others |
 | [Ghidra](docs/DEPENDENCIES.md#ghidra) | Looks inside programs | Optional | Apache-2.0 |
-| [Video tools](docs/DEPENDENCIES.md#video-tools) (FFmpeg) | Some model comparison tests | Optional | BSD and others |
+| [Video tools](docs/DEPENDENCIES.md#video-tools) (FFmpeg) | Making pictures and videos, some model comparison tests | Optional | BSD and others |
 | [whisper.cpp](docs/DEPENDENCIES.md#speech-to-text) | Speech to text | Optional | MIT |
 | [Piper](docs/DEPENDENCIES.md#natural-voice) | Natural voice | Optional | MIT, with a GPL part |
 | [PyTorch](docs/DEPENDENCIES.md#training-pytorch) | Training your own models | Optional | BSD-3-Clause; NVIDIA's terms for the CUDA builds |

@@ -2519,7 +2519,7 @@ function paint() {
 
 const TAIL_LINES = 12;
 const BODY_OF = { write_file: "content", append_file: "content", edit_file: "new_text", run_powershell: "command", run_shell: "command",
-  run_sandboxed: "code", clipboard_write: "text" };
+  run_sandboxed: "code", make_media: "code", clipboard_write: "text" };
 
 /** The text of one string field from unfinished JSON, as far as it has been written. */
 export function partialField(json, key) {
@@ -2555,6 +2555,7 @@ export function writingInfo(tool) {
     edit_file: `Editing ${file || "a file"}`,
     run_powershell: "Writing a PowerShell command", run_shell: "Writing a command",
     run_sandboxed: "Writing a script for the sandbox",
+    make_media: "Writing a script that makes the picture or video",
   };
   return { title: titles[tool.name] || `Preparing ${tool.name || "an action"}`, body: partialField(args, BODY_OF[tool.name] || "content") };
 }
@@ -2844,13 +2845,13 @@ async function runCall(job, c, card, early = null) {
   Object.assign(L, { runCard: card, tRun: performance.now() });
   const runId = uid("run");
   L.running = { runId, target: st.target };
-  if (c.name === "run_sandboxed") boxes.set(top.id, (boxes.get(top.id) || new Map()).set(st.target, home.id));
+  if (c.name === "run_sandboxed" || c.name === "make_media") boxes.set(top.id, (boxes.get(top.id) || new Map()).set(st.target, home.id));
   const installing = risk.install ? watchInstall(c, card, st.target, risk.install) : null;
   for (let tries = 0; tries < 2; tries++) {
     let r = null;
     try {
       r = !tries && early && !approved ? await early.got : await app.api.runTool({ name: c.name, args, approved, high, run_id: runId, target: st.target,
-        chat_id: home.id, chat_title: home.title || "", ...(c.name === "run_sandboxed" ? { answer: top.id } : {}), ...(remember && !tries ? { remember } : {}) });
+        chat_id: home.id, chat_title: home.title || "", ...(c.name === "run_sandboxed" || c.name === "make_media" ? { answer: top.id } : {}), ...(remember && !tries ? { remember } : {}) });
       Object.assign(c, { status: r.ok ? "ok" : "error", output: r.output, exit_code: r.exit_code || undefined, ms: r.ms, host: r.host || c.host,
         how: r.how && r.how !== "asked" ? r.how : undefined });
       slimResult(chat, m, c);

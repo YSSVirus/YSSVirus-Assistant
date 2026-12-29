@@ -190,6 +190,38 @@ class Sandbox(unittest.TestCase):
         self.assertNotIn("--privileged", argv)
         self.assertIn("bridge", sandbox.docker_argv("n", Path("/w"), ["bash"], "_script.sh", True))
 
+    def test_media_kit_same_lockdown(self):
+        argv = sandbox.docker_argv("n", Path("/w"), ["python3"], "_script.py", False, "yss-media:abc")
+        self.assertIn("yss-media:abc", argv)
+        self.assertNotIn(sandbox.SETTINGS["image"], argv)
+        for must in (["--network", "none"], ["--cap-drop", "ALL"], ["--read-only"], ["--user", "1000:1000"]):
+            self.assertTrue(any(argv[i:i + len(must)] == must for i in range(len(argv))), must)
+
+    def test_media_kit_never_downloaded(self):
+        gone = mock.Mock(returncode=1, stdout=b"", stderr=b"")
+        with mock.patch.object(sandbox, "_exec", return_value=gone) as ex:
+            with self.assertRaises(sandbox.SandboxError) as e:
+                sandbox._run_docker(self.d, ["python3"], "_script.py", 10, "", False, "yss-media:abc", "install the video tools")
+        self.assertIn("install the video tools", str(e.exception))
+        self.assertFalse(any("pull" in c.args[0] for c in ex.call_args_list))
+
+    def test_make_media(self):
+        import labpack
+        self.assertIn("make_media", tools.SPECS)
+        self.assertNotIn("make_media", tools.ON_CALL)   # always described: models must see they can make pictures
+        for bad, why in (({"save_to": str(self.share)}, "code is needed"), ({"code": "x"}, "save_to is needed")):
+            with self.assertRaises(tools.ToolError) as e:
+                tools.make_media(bad, self.data, self.scope)
+            self.assertIn(why, str(e.exception))
+        with mock.patch.object(tools, "run_sandboxed", return_value=("ok", 0)) as rs:
+            tools.make_media({"code": "print(1)", "save_to": str(self.share), "network": True, "os": "windows"}, self.data, self.scope)
+        args, kw = rs.call_args
+        self.assertEqual((args[0]["os"], args[0]["language"]), ("linux", "python"))
+        self.assertNotIn("network", args[0])   # never internet, whatever is asked
+        self.assertEqual(kw["image"]["image"], labpack.MEDIA)
+        self.assertTrue(tools.needs_approval("make_media", {"code": "x", "save_to": "D:/out"}))
+        self.assertEqual(tools.assess("make_media", {"code": "x", "save_to": "D:/out"})["risk"], "medium")
+
     def test_windows_sandbox_config(self):
         cfg = sandbox.wsb_config(Path(r"C:\data\sandbox\R&D\work"), False)
         for must in ("<Networking>Disable</Networking>", "<ClipboardRedirection>Disable</ClipboardRedirection>",

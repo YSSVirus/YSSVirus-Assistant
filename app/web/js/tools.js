@@ -160,6 +160,7 @@ export function systemHint(st, part = writePart(0)) {
     + (st.readOnly ? " In this step you may only look: you have no tools that change files or run commands, so don't try; describe "
       + "what should change instead." : "")
     + (i.tools.some((t) => t.function.name === "run_sandboxed") ? " To try out code, test something or work on copies of files, prefer run_sandboxed: it can't change this PC." : "")
+    + (i.tools.some((t) => t.function.name === "make_media") ? " You can make pictures and videos yourself with make_media (any model can: you write the code that draws them), so never say you can't." : "")
     + accessHint(st.told || i.access); // told: the folders as this answer started (chat.js runCall)
 }
 
@@ -276,6 +277,10 @@ export function describe(c) {
         a.save_to && `saves new files to: ${s(a.save_to)}`].filter(Boolean).join("\n");
       return { title: `Run in a ${a.os === "windows" ? "Windows" : "Linux"} sandbox (${lang})${a.script ? `: ${s(a.script)}` : ""}`, detail: code + (extra ? `\n\n${extra}` : "") };
     }
+    case "make_media": {
+      const extra = [a.files?.length && `copies in: ${[].concat(a.files).join(", ")}`, a.save_to && `saves what it makes to: ${s(a.save_to)}`].filter(Boolean).join("\n");
+      return { title: "Make a picture or video", detail: s(a.code) + (extra ? `\n\n${extra}` : "") };
+    }
     case "decompile": {
       const names = [].concat(a.names || []).map(s).join(", ");
       const what = { functions: "List a program's functions", strings: "List a program's texts", imports: "List what a program uses" }[a.action];
@@ -351,7 +356,7 @@ export function describe(c) {
 const ICONS = { ask_model: "i-chain", run_chain: "i-chain", save_chain: "i-file", run_powershell: "i-chip", run_shell: "i-chip", list_processes: "i-chip", stop_process: "i-power",
   network_info: "i-share", installed_apps: "i-tool", system_info: "i-info", folder_size: "i-folder", make_folder: "i-folder",
   list_dir: "i-folder", download_file: "i-download", open_item: "i-share", clipboard_read: "i-copy", clipboard_write: "i-copy",
-  web_search: "i-search", fetch_page: "i-search", run_sandboxed: "i-lock", search_memory: "i-brain", forget_memory: "i-brain", working_notes: "i-brain",
+  web_search: "i-search", fetch_page: "i-search", run_sandboxed: "i-lock", make_media: "i-image", search_memory: "i-brain", forget_memory: "i-brain", working_notes: "i-brain",
   calendar_list_calendars: "i-file", calendar_list_events: "i-file", calendar_create_event: "i-file", calendar_update_event: "i-file",
   calendar_delete_event: "i-x",
   schedule_task: "i-refresh", list_schedules: "i-refresh", cancel_schedule: "i-refresh",
@@ -389,7 +394,7 @@ export function madeBy(c) {
   const a = parseArgs(c);
   if (c.name === "cad") return c.cad ? { cad: c.cad.id, name: c.cad.turn ? `${c.cad.name} in 3D` : c.cad.name } : null;
   if (["write_file", "append_file", "edit_file"].includes(c.name)) return a?.path && TO_SEE.test(a.path) ? { path: a.path, name: a.path.split(/[\\/]/).pop() } : null;
-  const saved = c.name === "run_sandboxed" && a?.save_to ? /^\[saved (\d+) new files to (.+)\]$/m.exec(c.output || "") : null;
+  const saved = (c.name === "run_sandboxed" || c.name === "make_media") && a?.save_to ? /^\[saved (\d+) new files to (.+)\]$/m.exec(c.output || "") : null;
   return saved ? { path: saved[2], name: saved[1] === "1" ? "the new file" : `the ${saved[1]} new files` } : null;
 }
 

@@ -404,7 +404,7 @@ def _decode(raw: bytes) -> str:
     return raw.decode("utf-8-sig", "replace")
 
 
-def docker_argv(name: str, work: Path, interp: list[str], script: str, network: bool) -> list[str]:
+def docker_argv(name: str, work: Path, interp: list[str], script: str, network: bool, image: str = "") -> list[str]:
     mem = str(SETTINGS["memory"])
     return DOCKER + [
         "run", "--rm", "--name", name, "--init",
@@ -414,7 +414,7 @@ def docker_argv(name: str, work: Path, interp: list[str], script: str, network: 
         "--pids-limit", "256", "--memory", mem, "--memory-swap", mem, "--cpus", str(SETTINGS["cpus"]),
         "--user", "1000:1000", "-e", "HOME=/tmp", "-e", "PYTHONUNBUFFERED=1",
         "-v", f"{work}:/work", "-w", "/work",
-        SETTINGS["image"], *interp, f"/work/{script}"]
+        image or SETTINGS["image"], *interp, f"/work/{script}"]
 
 
 def wsb_config(work: Path, network: bool) -> str:
@@ -454,8 +454,10 @@ shutdown.exe /s /t 0
 
 
 def run(os_name: str, language: str, code: str, workroot: Path, timeout: int, run_id: str = "",
-        network: bool = False, script: str = "") -> dict:
+        network: bool = False, script: str = "", image: str = "", missing: str = "") -> dict:
     """Run `code` in a sandbox. `workroot` was made by new_workdir (files already copied into its work/).
+    `image`: another Linux image made on this PC (the pictures-and-video kit), run with the same lockdown; never
+    downloaded here: `missing` says how to install it when it isn't there.
     Returns {"output", "exit_code", "created": [relative paths], "work": Path}."""
     os_name = (os_name or "linux").lower()
     if os_name not in LANGS:
@@ -490,7 +492,7 @@ def run(os_name: str, language: str, code: str, workroot: Path, timeout: int, ru
     (work / script).write_text(code.replace("\r\n", "\n").replace("\n", newline), encoding="utf-8-sig" if language == "powershell" else "utf-8", newline="")
     before = _snapshot(work)
     if os_name == "linux":
-        out, code_ = _run_docker(work, interp, script, timeout, run_id, network)
+        out, code_ = _run_docker(work, interp, script, timeout, run_id, network, image, missing)
         drop_links(work)
     else:
         out, code_ = _run_wsb(workroot, work, script, language, timeout, run_id, network)
@@ -514,9 +516,11 @@ def _unregister(run_id: str) -> bool:
     return False
 
 
-def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, network: bool):
+def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, network: bool, image: str = "", missing: str = ""):
     pulled = ""
-    have = _exec(DOCKER + ["image", "inspect", SETTINGS["image"]], timeout=30)
+    have = _exec(DOCKER + ["image", "inspect", image or SETTINGS["image"]], timeout=30)
+    if image and (have is None or have.returncode):
+        raise SandboxError(missing or f"{image} isn't on this PC")
     if have is None or have.returncode:
         p = _exec(DOCKER + ["pull", SETTINGS["image"]], timeout=900)
         if p is None or p.returncode:
@@ -526,7 +530,7 @@ def _run_docker(work: Path, interp, script: str, timeout: int, run_id: str, netw
     name = f"yss-sbx-{uuid.uuid4().hex[:10]}"
     _register(run_id, {"kind": "docker", "name": name})
     kw = {"creationflags": 0x08000000} if IS_WIN else {}
-    p = subprocess.Popen(docker_argv(name, work, interp, script, network), stdin=subprocess.DEVNULL,
+    p = subprocess.Popen(docker_argv(name, work, interp, script, network, image), stdin=subprocess.DEVNULL,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
     note = ""
     try:

@@ -3135,7 +3135,7 @@ def make_handler(gw: Gateway):
                              else 5400 if name == "decompile"  # installing Ghidra, then the first look at a big program
                              else 5400 if name == "cad"        # the same: installing first, then two tries at most
                              else 1900 + livebrowser.TURN_SECS if name in livebrowser.TOOLS  # ...and the person may take over
-                             else tools.MAX_TIMEOUT + sandbox.BOOT_SECONDS + 60 if name == "run_sandboxed" else 60)
+                             else tools.MAX_TIMEOUT + sandbox.BOOT_SECONDS + 60 if name in ("run_sandboxed", "make_media") else 60)
                 try:
                     code, out = gw.relay_json("POST", path, {**data, "target": "here"}, timeout=wait)
                 except OSError:

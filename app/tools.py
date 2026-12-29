@@ -222,6 +222,18 @@ SPECS = {
         command=S("The command or script"),
         cwd=S("Folder to run in (default: the home folder)", optional=True),
         timeout_seconds=I(f"Stop after this many seconds (default {DEFAULT_TIMEOUT}, max {MAX_TIMEOUT})", optional=True))),
+    "make_media": (None, _p("make_media", "Make pictures and videos: drawings, posters, logos, icons, charts, diagrams, photo edits, "
+                                          "collages, GIFs, animations, slideshows, and cutting, joining or captioning clips. You write a "
+                                          "Python script that makes them; it runs in a locked sandbox (no internet, can't change this PC) "
+                                          "with Pillow (PIL), NumPy, the ffmpeg command, and Playwright with a headless Chromium to draw "
+                                          "HTML, CSS or SVG into a picture or frames. Write the results into /work (e.g. /work/poster.png, "
+                                          "/work/clip.mp4); they are copied to save_to and the person sees them in the chat. Pictures or "
+                                          "clips to change: pass them in files, they are in /work by name. Look at what you made with "
+                                          "read_file afterwards if you want to check it.",
+        code=S("The Python script that writes the pictures or videos into /work"),
+        save_to=S("A shared folder to put what you make in (asks the person)"),
+        files={"type": "array", "items": {"type": "string"}, "description": "Pictures, clips or fonts to copy in (shared folders only)", "optional": True},
+        timeout_seconds=I(f"Stop after this many seconds (default {DEFAULT_TIMEOUT}, max {MAX_TIMEOUT})", optional=True))),
     # The live browser: answered by livebrowser.py through the gateway (it knows whose chat it is), never by run() below
     "run_app": (None, _p("run_app", "Start a web page or app you built in a sandbox (a copy of its folder, no internet), so you "
                                     "can try it with the browser tool. Without a command the folder is served as a web site. "
@@ -285,7 +297,7 @@ GROUPS = {"Files": ("list_dir", "read_file", "search_files", "folder_size", "wri
           "Programs & system": ("system_info", "list_processes", "stop_process", "installed_apps", "network_info",
                                 "clipboard_read", "clipboard_write"),
           "Web": ("web_search", "fetch_page", "download_file"),
-          "Sandbox": ("run_sandboxed", "decompile", "cad"),
+          "Sandbox": ("run_sandboxed", "make_media", "decompile", "cad"),
           "Live browser": ("run_app", "browser"),
           "Memory": ("search_memory", "forget_memory", "project_note"),
           "Commands": ("run_powershell", "run_shell")}
@@ -465,7 +477,7 @@ def is_risky(name: str) -> bool:
 
 def needs_approval(name: str, args: dict) -> bool:
     """Does this exact call need the person's Allow? The gateway checks it on every run."""
-    if name == "run_sandboxed":
+    if name in ("run_sandboxed", "make_media"):
         a = args if isinstance(args, dict) else {}
         return a.get("network") is True or bool(a.get("save_to"))
     if name == "cad":
@@ -637,7 +649,7 @@ def assess(name: str, args: dict) -> dict:
     t = custom(name)
     if t is not None:
         return assess_custom(t, args)
-    if name == "run_sandboxed":
+    if name in ("run_sandboxed", "make_media"):
         why = [f"copies in {len(args.get('files') or [])} file(s) (copies only)"] if args.get("files") else []
         if args.get("network") is True:
             why.append("the script can use the internet")
@@ -2285,7 +2297,23 @@ def first_error(out: str) -> str:
     return next((x[:300] for x in lines if _FAILED.search(x)), "")
 
 
-def run_sandboxed(args: dict, data_dir: Path, scope: Scope, run_id: str = "", box: tuple[str, str] | None = None) -> tuple[str, int | None]:
+def make_media(args: dict, data_dir: Path, scope: Scope, run_id: str = "", box: tuple[str, str] | None = None) -> tuple[str, int | None]:
+    """make_media: a Python script in the sandbox, run in the pictures-and-video kit (labpack.MediaKit), with the same
+    lockdown and never with internet. What it writes comes out only into save_to (which asks the person)."""
+    import labpack   # here: it brings the kits in, which a plain tool call doesn't need
+    if not isinstance(args.get("code"), str) or not args["code"].strip():
+        raise ToolError("code is needed: a Python script that writes the pictures or videos into /work")
+    if not args.get("save_to"):
+        raise ToolError("save_to is needed: a shared folder where the person wants the pictures or videos (they see them in the chat from there)")
+    plain = {"os": "linux", "language": "python", "code": args["code"], "files": args.get("files") or [],
+             "save_to": args["save_to"], "timeout_seconds": args.get("timeout_seconds")}
+    missing = ("the pictures-and-video tools aren't installed on this PC yet: Settings → Software library → Video tools → Install "
+               "(the person does this; tell them)")
+    return run_sandboxed(plain, data_dir, scope, run_id, box, image={"image": labpack.MEDIA, "missing": missing})
+
+
+def run_sandboxed(args: dict, data_dir: Path, scope: Scope, run_id: str = "", box: tuple[str, str] | None = None,
+                  image: dict | None = None) -> tuple[str, int | None]:
     """A script in a sandbox: copies of the named files go in (read from shared folders only), text comes back, and new
     files come out only into a new folder under save_to. `box` = (person and chat, answer): Linux runs without internet
     then share one work folder until that answer ends (sandbox.kept_workdir)."""
@@ -2320,7 +2348,7 @@ def run_sandboxed(args: dict, data_dir: Path, scope: Scope, run_id: str = "", bo
                 code = make_edits(Path(script or "script"), code, False, "", "", edits)[0]
         language = str(args.get("language") or "") or ("python" if script.endswith(".py") else "")
         names = sandbox.copy_in(files, work, again=kept)
-        res = sandbox.run(os_name, language, code, root, limit, run_id, network, **({"script": script} if script else {}))
+        res = sandbox.run(os_name, language, code, root, limit, run_id, network, **({"script": script} if script else {}), **(image or {}))
         out, why = res["output"], ""
         if res["exit_code"]:
             why = first_error(out)
@@ -2504,6 +2532,8 @@ def run(name: str, args: dict, *, data_dir: Path, run_id: str = "", scope: Scope
             out = read_page(args, run_id)
         elif name == "run_sandboxed":
             out, code = run_sandboxed(args, data_dir, scope, run_id, box)
+        elif name == "make_media":
+            out, code = make_media(args, data_dir, scope, run_id, box)
         elif name == "decompile":
             out = decompile.run(args, scope.check(resolve(args.get("path"))), data_dir, run_id)
         elif name == "cad":
