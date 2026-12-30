@@ -1,8 +1,8 @@
 # YSSLabs
 
-**An AI assistant for Windows that runs on your own PC, does real work on it, and tests that work before it says "done".**
+**An AI assistant for Windows that runs on your own PC and has to test its work before it says "done".**
 
-No cloud, no subscription, and no special hardware: it suggests a model that fits your PC's memory.
+It's free and works offline. It picks a model that fits your PC's memory, and with the slow long-memory mode a model can keep up to 256k tokens of chat in normal RAM when the graphics card is too small.
 
 > **Base requirements:** Windows 10 or 11 (64-bit), 16 GB of memory and 10 GB of free disk space. A graphics card is optional. [Full list](#what-you-need)
 
@@ -60,11 +60,15 @@ The app has three areas:
 
 ## What makes it different
 
-- **It tries its own work.** When it changes code, it runs it. For a page or a game it opens a real browser in a sealed-off container, clicks through it and looks at the screen. If it couldn't test something, a line above the answer says so.
-- **You see everything it does.** The model's thinking, every tool, every command and what came back are shown while it works, and kept in logs on your own PC. [What is logged](#see-everything-it-does-logs)
-- **It's careful with your PC.** It only sees folders you share, asks before it changes anything and backs up files it edits. Scripts run in Docker, apart from your files.
-- **It copes with small PCs.** Long chats and big files are condensed instead of cut off. If a tool needs more memory than is free, the app unloads the model, runs the tool, loads the model again and carries on where it was.
-- **You can compare and make models on your own hardware.** **Model Comparison & Training** runs the same tasks on several models or settings and shows the actual results (files, 3D models, games), not only scores. It can also train a brand-new small model from your own text, so you can watch how a model learns.
+It tries its own work. When it changes code, it runs it. For a page or a game it opens a real browser in a sealed-off container, clicks through it and looks at the screen. If it couldn't test something, a line above the answer says so.
+
+You can watch what it does. The model's thinking, each tool it uses, each command and what came back show up while it works, and the logs stay on your own PC. [What is logged](#see-everything-it-does-logs)
+
+It's careful with your PC. It only sees folders you share, asks before it changes anything and backs up files it edits. Scripts run in Docker, apart from your files.
+
+Big models fit on small PCs. The default model has 35 billion parameters and still runs on a 6 GB graphics card, because its expert layers sit in normal RAM and only the rest goes on the card. Context can be set per model: *Large context* stores 128k tokens compressed so it still fits on that 6 GB card, and *Huge context (slow)* puts 256k in RAM for very long chats and big files, at a few times slower writing. Before loading, the app checks free graphics memory and RAM and sizes everything to fit. Long chats get condensed when memory fills up, and if a tool needs more memory than is free, the app unloads the model, runs the tool, then loads it again and carries on.
+
+You can compare and make models on your own hardware. **Model Comparison & Training** gives several models or settings the same tasks and shows what each one made (files, 3D models, games) next to its score. It can also train a brand-new small model from your own text, so you can watch how a model learns.
 
 ## What it can do
 
@@ -229,7 +233,8 @@ Optional extras around this: an AI can rewrite your question more fully before i
 ## Running a big model on a small PC
 
 - **Mixture-of-experts models.** The default, Qwen4 35B-A3B, has 35 billion parameters but uses about 3 billion for each word. The expert layers stay in normal memory (`cpu_moe`) and the rest goes on the graphics card, which is how it runs with a 6 GB card.
-- **Fitting the memory.** Before a model loads, the app works out what fits from the free graphics memory and RAM, and sizes the context to it. You can choose *Full*, *Balanced*, *Light*, a slow large-context mode that keeps more in RAM, your own settings, or Auto ([`resources.py`](app/resources.py), [`pace.py`](app/pace.py)).
+- **Fitting the memory.** Before a model loads, the app works out what fits from the free graphics memory and RAM, and sizes the context to it. You can choose *Full*, *Balanced*, *Light*, your own settings, or Auto ([`resources.py`](app/resources.py), [`pace.py`](app/pace.py)).
+- **Long context in RAM.** *Large context* gives the model 128k tokens, with the KV cache stored at 8 bits so it still fits on a 6 GB card at close to normal speed. *Huge context (slow)* gives it 256k and keeps the cache in system RAM, for very long chats and big files; writing gets several times slower. Both can be set per profile, and a model never gets more context than it was trained for.
 - **Never reading twice.** Requests are exact continuations, so the engine reuses what it already read.
 - **Condensing.** When the memory fills up, older tool results are shortened first and older parts summarised; what you wrote is kept by default ([`condense.js`](app/web/js/condense.js)).
 - **Reading files sparingly.** A big file starts with a map of its functions and sections, search results show line numbers, and lines the model can still see aren't sent again ([`filemap.py`](app/filemap.py), [`reads.js`](app/web/js/reads.js)).

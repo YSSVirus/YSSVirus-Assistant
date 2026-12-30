@@ -106,7 +106,7 @@ The 3D viewer, the QR codes and everything else on the page are the project's ow
 | Also uses | [Visual C++ runtime](#visual-c-runtime) | `nvidia/cuda` or `ubuntu` 22.04 images, CMake, Git |
 | Good for | Most people | Linux with an NVIDIA card, tuning to your CPU |
 
-CUDA 12 rather than 13, because 13 dropped older cards such as the GTX 10 series. The NVIDIA files are checked against these fixed checksums:
+CUDA 12, not 13, because 13 dropped older cards such as the GTX 10 series. The NVIDIA files are checked against these fixed checksums:
 
 | File | SHA-256 |
 |---|---|
@@ -147,7 +147,7 @@ The [library](../app/models-catalog.json) lists more, from Qwen, Google, Meta, O
 
 ### Sandbox image
 
-[`python:3.12-slim`](https://hub.docker.com/_/python), Python's official Docker image (Debian). Scripts and tests run in it, without network unless you allow it. Code: [`sandbox.py`](../app/sandbox.py). This one image is taken by its name rather than a fixed checksum, so it gets security updates. Change it with `sandbox_image` in `config.toml`.
+[`python:3.12-slim`](https://hub.docker.com/_/python), Python's official Docker image (Debian). Scripts and tests run in it, without network unless you allow it. Code: [`sandbox.py`](../app/sandbox.py). This one image is taken by its name, without a fixed checksum, so it gets security updates. Change it with `sandbox_image` in `config.toml`.
 
 ### Isolated browser
 

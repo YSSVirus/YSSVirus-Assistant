@@ -159,7 +159,7 @@ Settings → Server & sharing, or the menu under the model's name:
 `ai start web` (or `app`) opens **YSSLabs**: a dark, clean chat app with a light theme one click away. It runs from this folder's `web/` and needs no internet: every library and font is included.
 
 - **Chats** are listed in the sidebar by day, with search (Ctrl K), rename, pin, export (Markdown or JSON) and delete with undo.
-- **Answers** render as rich text: tables, lists, links, and code with highlighting, Copy and line wrapping. The model's reasoning shows as a "Thinking" block that folds away once the answer starts.
+- **Answers** render as rich text: tables, lists, links, and code in colour, Copy and line wrapping. The model's reasoning shows as a "Thinking" block that folds away once the answer starts.
 - **Under each answer:** writing speed, tokens and time. Regenerate keeps the old answer, so you can flip between versions (‹ 1/2 ›). You can edit any of your messages and send it again.
 - **Stop** (or Esc) stops the answer at once; the engine stops working on it too.
 - **Profile pill** (top right) switches between `chat`, `code`, `security` and `fast`. A green dot means ready; amber means a model is loading.
