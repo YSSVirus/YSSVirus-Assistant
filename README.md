@@ -2,7 +2,7 @@
 
 **An AI assistant for Windows that runs on your own PC and has to test its work before it says "done".**
 
-It's free and works offline. It picks a model that fits your PC's memory, and with the slow long-memory mode a model can keep up to 256k tokens of chat in normal RAM when the graphics card is too small.
+It's free and works offline. You don't need a graphics card: it runs on the processor and normal RAM, and picks a model that fits the memory your PC has. A graphics card is optional and makes answers faster. Long chats can use up to 256k tokens of memory, kept in RAM.
 
 > **Base requirements:** Windows 10 or 11 (64-bit), 16 GB of memory and 10 GB of free disk space. A graphics card is optional. [Full list](#what-you-need)
 
@@ -66,7 +66,7 @@ You can watch what it does. The model's thinking, each tool it uses, each comman
 
 It's careful with your PC. It only sees folders you share, asks before it changes anything and backs up files it edits. Scripts run in Docker, apart from your files.
 
-Big models fit on small PCs. The default model has 35 billion parameters and still runs on a 6 GB graphics card, because its expert layers sit in normal RAM and only the rest goes on the card. Context can be set per model: *Large context* stores 128k tokens compressed so it still fits on that 6 GB card, and *Huge context (slow)* puts 256k in RAM for very long chats and big files, at a few times slower writing. Before loading, the app checks free graphics memory and RAM and sizes everything to fit. Long chats get condensed when memory fills up, and if a tool needs more memory than is free, the app unloads the model, runs the tool, then loads it again and carries on.
+Big models fit on ordinary PCs, with or without a graphics card. Without one, everything runs on the processor and RAM. With one, the app puts on the card whatever fits and keeps the rest in RAM. As an example, the PC in the videos has an older 6 GB card, and the 35-billion-parameter default runs there because its expert layers stay in RAM and only the rest goes on the card. Context can be set per model: *Large context* stores 128k tokens compressed so it takes less room, and *Huge context (slow)* puts 256k in RAM for very long chats and big files, at a few times slower writing. Before loading, the app checks free graphics memory and RAM and sizes everything to fit. Long chats get condensed when memory fills up, and if a tool needs more memory than is free, the app unloads the model, runs the tool, then loads it again and carries on.
 
 You can compare and make models on your own hardware. **Model Comparison & Training** gives several models or settings the same tasks and shows what each one made (files, 3D models, games) next to its score. It can also train a brand-new small model from your own text, so you can watch how a model learns.
 
@@ -232,9 +232,9 @@ Optional extras around this: an AI can rewrite your question more fully before i
 
 ## Running a big model on a small PC
 
-- **Mixture-of-experts models.** The default, Qwen4 35B-A3B, has 35 billion parameters but uses about 3 billion for each word. The expert layers stay in normal memory (`cpu_moe`) and the rest goes on the graphics card, which is how it runs with a 6 GB card.
+- **Mixture-of-experts models.** The default, Qwen4 35B-A3B, has 35 billion parameters but uses about 3 billion for each word. The expert layers stay in normal memory (`cpu_moe`) and, if there is a graphics card, the rest goes on it. That is how it runs on a card with only 6 GB, and with no card it all runs from RAM.
 - **Fitting the memory.** Before a model loads, the app works out what fits from the free graphics memory and RAM, and sizes the context to it. You can choose *Full*, *Balanced*, *Light*, your own settings, or Auto ([`resources.py`](app/resources.py), [`pace.py`](app/pace.py)).
-- **Long context in RAM.** *Large context* gives the model 128k tokens, with the KV cache stored at 8 bits so it still fits on a 6 GB card at close to normal speed. *Huge context (slow)* gives it 256k and keeps the cache in system RAM, for very long chats and big files; writing gets several times slower. Both can be set per profile, and a model never gets more context than it was trained for.
+- **Long context in RAM.** *Large context* gives the model 128k tokens, with the KV cache stored at 8 bits so it takes half the room (on a 6 GB card it still fits, at close to normal speed). *Huge context (slow)* gives it 256k and keeps the cache in system RAM, for very long chats and big files; writing gets several times slower. Both can be set per profile, and a model never gets more context than it was trained for.
 - **Never reading twice.** Requests are exact continuations, so the engine reuses what it already read.
 - **Condensing.** When the memory fills up, older tool results are shortened first and older parts summarised; what you wrote is kept by default ([`condense.js`](app/web/js/condense.js)).
 - **Reading files sparingly.** A big file starts with a map of its functions and sections, search results show line numbers, and lines the model can still see aren't sent again ([`filemap.py`](app/filemap.py), [`reads.js`](app/web/js/reads.js)).

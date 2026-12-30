@@ -51,7 +51,7 @@ Long answers can keep going when you close the page: [`runner.py`](../app/runner
 
 ## Making a big model fit
 
-- **Mixture-of-experts models.** The default has 35 billion parameters but uses about 3 billion for each word. The expert parts stay in normal memory and the rest goes on the graphics card, which is how it runs with 6 GB of graphics memory.
+- **Mixture-of-experts models.** The default has 35 billion parameters but uses about 3 billion for each word. The expert parts stay in normal memory and, if there is a graphics card, the rest goes on it, which is how it runs with only 6 GB of graphics memory. Without a card it runs entirely from RAM.
 - **Chat memory.** Requests continue exactly where the last one ended, so the engine doesn't have to read the whole chat again.
 - **Condensing.** When the memory fills up, older results are shortened and older parts summarised. What you wrote is kept by default ([`condense.js`](../app/web/js/condense.js)).
 - **Reading files sparingly.** Big files start with a map of their functions, and lines the model still has aren't sent twice ([`filemap.py`](../app/filemap.py), [`reads.js`](../app/web/js/reads.js)).
